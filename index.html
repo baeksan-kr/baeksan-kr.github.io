@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #2F7FD0;outline-offset:2px}
 <script>{
 const URL_='https://script.google.com/macros/s/AKfycbyaCJnNFIvE5RyBmr4hq2QiEnkLhum2wbyahat595HB89_w25mphC-JSayhO2X6tZdMOg/exec',$=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),say=(t,ok)=>{$('m').textContent=t;$('f').className=ok||!t?'':'bad'};
 const open=async({token,key})=>{const o=await(await fetch('data.json',{cache:'no-cache'})).json(),k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']);
- const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},k,un(o.data)));window.__baek={url:URL_,token};document.open();document.write(h);document.close()};
+ const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},k,un(o.data))).replace(/<a [^>]*>구글시트 재고판 열기<\/a>/,'');window.__baek={url:URL_,token};document.open();document.write(h);document.close()};
 $('e').onclick=()=>{const p=$('p'),on=p.type==='password';p.type=on?'text':'password';$('e').textContent=on?'숨기기':'보기';$('e').setAttribute('aria-pressed',on);p.focus()};
 $('p').oninput=()=>say('');
 $('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;say('확인하는 중입니다.',1);let r;
