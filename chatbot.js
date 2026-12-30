@@ -325,24 +325,27 @@ function mount(asks = ASKS) {
     if (a.rows?.length) { const l = el('dl'); for (const [k, v, late] of a.rows) { const g = el('div', late ? 'l' : ''); g.append(el('dt', '', k), el('dd', '', v)); l.append(g) } d.append(l) }
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
     for (const x of [a.more, a.note]) if (x) d.append(el('p', 's', x)); if (a.src) d.append(el('p', 's', a.src)); log.append(d); return d };
-  let busy = false, M, Mt = 0; const ctx = { last: null };
+  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null };
   async function ask(q) {
-    q = q.trim(); if (!q || busy) return; busy = true; box.value = '';
+    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx;
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
     let a, bad = false; const joke = /농담|웃긴/.test(q); try {
       const { D, L } = __bot.data();
       if (joke) a = { text: JOKE[1], body: JOKE[2] };
       else if (L.s !== 'live') a = { text: L.s === 'wait' ? '재고와 발주서를 아직 불러오는 중입니다. 잠시 뒤에 다시 물어봐 주세요.' : '지금은 새 숫자를 받지 못하고 있습니다. 인터넷을 확인하고 새로 불러온 뒤에 물어봐 주세요.' };
-      else { if (needMold(q) || (ctx.last && needMold(ctx.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, ctx) }
+      else { if (needMold(q) || (c.last && needMold(c.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, c) }
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
+    if (my !== turn) return; // 답이 오기 전에 닫았다
     wait.remove(); say(a); if (!joke) note(q, a, !bad && !a.help && !/모르겠습니다/.test(a.text)); if (a.help || joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
   }
-  const toggle = on => { $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
+  // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
+  const reset = () => { turn++; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  const toggle = on => { if (!on) reset(); $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
   $('#bot').onclick = () => toggle(true); $('#x').onclick = () => toggle(false);
   $('#p').onkeydown = e => { if (e.key === 'Escape') toggle(false) };
   $('form').onsubmit = e => { e.preventDefault(); ask(box.value) };
-  say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex);
+  reset();
 }
 globalThis.Chatbot = { mount, shape, reply };
 })();
