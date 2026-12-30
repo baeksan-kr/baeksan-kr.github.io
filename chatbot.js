@@ -304,9 +304,9 @@ form button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight
 
 // [사용자 허락한 단 하나의 예외] 질문과 답을 재고판과 다른 파일인 '챗봇 질문 기록' 시트에 한 줄 적는다.
 //   비어 있으면 아무것도 보내지 않는다. 다른 주소나 다른 자료를 보내지 말 것
-const LOG = '';
+const LOG = 'https://script.google.com/macros/s/AKfycbwQ9acn0ckzdXVgPItYXeU2XhhjnxVmk9VBiQWFmff7TRP6M0M_Ze8RMYgXhCOEIo-seA/exec';
 function note(q, a, ok) {
-  if (!LOG) return;
+  if (!LOG || location.hostname !== 'baeksan-kr.github.io' || /demo/.test(location.pathname)) return; // 시안과 시험 화면의 질문은 적지 않는다
   const t = [a.text, ...(a.rows || []).map(x => `${x[0]}: ${x[1]}`), a.more, a.note].filter(Boolean).join('\n').slice(0, 1000);
   try { fetch(LOG, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ q, a: t, ok }) }).catch(() => {}) } catch {}
 }
