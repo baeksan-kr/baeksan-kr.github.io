@@ -13,16 +13,18 @@ table{width:100%;border-collapse:collapse}th,td{padding:16px 8px;border-bottom:1
 <main><h1>전조 재고</h1><p class="n">챗봇 시안입니다. 모든 숫자는 가짜입니다.</p><table><thead><tr><th>형명</th><th>총수량</th><th>나가는 수량</th><th>남은수량</th></tr></thead><tbody id="t"></tbody></table></main>
 <script src="chatbot.js"></script>
 <script>
+// 인트라넷 화면이 내놓는 것과 같은 모양의 가짜 자료
 const day=k=>{const d=new Date;d.setDate(d.getDate()+k);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-// 다음 근무일 다섯. 앞의 이틀은 확정, 뒤의 사흘은 조립계획만 있다
 const W=[];for(let k=1;W.length<5;k++){const d=new Date(day(k)+'T00:00').getDay();if(d&&d<6)W.push(day(k))}
-const firm=[[0,'280-513',400],[0,'268-513',300],[1,'280-513',200],[1,'480-513',500],[1,'335-513',300]],plan=[[0,'280-513',400],[2,'280-513',500],[2,'400-513',250],[3,'268-513',700],[3,'335-513',400],[4,'480-484',300]];
-const both=a=>a.flatMap(([i,name,qty])=>['전조','카바'].map(kind=>({date:W[i],name,kind,qty})));
-const F=both(firm),out=n=>F.filter(r=>r.kind==='전조'&&r.name===n).reduce((a,r)=>a+r.qty,0);
-const stock=[['280-513',1000],['280-484',1500],['268-513',900],['335-513',1200],['400-513',500],['480-513',350],['480-484',800],['500-513',2000],['585-513',250],['600-513',1100],['650-513',900],['715-513',1300],['800-513',700],['A92-513',600]].map(([name,total],i)=>({name,code:'MCV'+(90001+i),total,out:out(name)}));
-const D={demo:true,asof:'오늘',stock,firm:F,plan:both(plan),molds:[['가짜-01','전조',['280-513']],['가짜-02','전조',['480-513','280-513']],['가짜-03','전조',['280-484']],['가짜-04','전조',['600-513']],['가짜-05','전조',['268-513','A92-513']],['가짜-06','전조',['280-513'],1],['가짜-07','카바',[],0,'280 카바'],['가짜-08','카바',[],0,'335 카바']].map(([id,kind,makes,scrap,name])=>({id,kind,makes,scrap,name:name||makes.join(' + ')})),
- repairs:[{id:'가짜-02',name:'480-513 + 280-513',out:day(-6),due:day(4)},{id:'가짜-04',name:'600-513',out:day(-12),due:day(-1)}]};
-document.getElementById('t').innerHTML=stock.map(s=>{const l=s.total-s.out;return`<tr><td>${s.name}</td><td>${s.total.toLocaleString()}</td><td>${s.out.toLocaleString()}</td><td class="${l<300?'l':''}">${l.toLocaleString()}</td></tr>`}).join('');
-const md=s=>`${+s.slice(5,7)}월 ${+s.slice(8)}일`;
-Chatbot.mount(async()=>D,['280 전조 몇 개 남았어?','부족한 거 뭐야?',`${md(W[0])}에 뭐 나가?`,`${md(W[3])} 계획대로 하면 모자라는 거 있어?`,'280 금형은 뭐가 있어?','수리 나간 금형 뭐야?']);
+const G=[['F280','F280',484,1500,['VCF280','VCF280M']],['F280(안장25)','F280',513,900,['VCI365']],['F280(안장15)','F280',513,700,['VCD240']],['F268','F268',513,900,['VCI300']],['D400','D400',389,800,['VCD400M']],['D480','D480',447,650,['VCE600','VCE650']],['D480(안장15)','D480',513,900,['VCDH580M']],['I6(안장25)','I6',513,250,['VCIS540M']],['J7','J7','',600,['VCJ7D']],['85T-21','85T-21',513,400,['85T-21(H/C)']]];
+const MC=i=>'MCV99'+(101+i),MD=i=>'MDV98'+(101+i),of=m=>G.findIndex(g=>g[4].includes(m));
+const F=[[0,'VCF280M',400],[0,'VCD400M',500],[1,'VCF280',300],[1,'VCE600',250],[1,'VCDH580M',200]],P=[[0,'VCF280M',400],[2,'VCD400M',500],[2,'VCJ7D',100],[3,'VCE650',300],[3,'VCF280M',600],[4,'VCI365',200]];
+const po=F.flatMap(([i,model,q],n)=>[MC,MD].map(f=>({row:n+2,order:'가짜',code:f(of(model)),model,q,d:W[i]}))),days={};
+for(const[i,m,q]of P)(days[W[i]]??=[]).push([m,q,0,MC(of(m)),MD(of(m))]);
+for(const[k,m,q]of[[-30,'VCF280M',900],[-30,'VCE600',500],[-32,'VCD400M',300],[-34,'VCI300',400]])(days[day(k)]??=[]).push([m,q,0,MC(of(m)),MD(of(m))]);
+const D={stock:G.map(([n,g,h,t,ms],i)=>['가짜'+(i+1),n,String(h),t,po.filter(r=>r.code===MC(i)).reduce((a,r)=>a+r.q,0),g,[MC(i)],ms.join(', '),i+5]),po,days,years:{},codes:G.map(([n,,h,,ms],i)=>[MC(i),n,h,ms.map(m=>[m,MD(i),''])]),asof:day(0)},L={s:'live',at:'가짜 숫자'};
+const mr=(id,k,n,mk,x='',sh='')=>[id,k,n,mk,'','','가짜업체','','',x,'','','','','','',sh,''];
+window.__bot={data:()=>({D,L}),mold:async()=>({ok:true,molds:[mr('가짜-01','전조','280 전조','280-484, 280-513','','120,000 / 500,000'),mr('가짜-02','전조','480-280','480-513, 280-513','','510,000 / 500,000'),mr('가짜-03','전조','400','400-389'),mr('가짜-04','전조','480','480-447'),mr('가짜-05','전조','280 옛것','280-513','폐기'),mr('가짜-06','카바','VCF280 카바',''),mr('가짜-07','카바','VCF335 카바','')],repairs:[['r1','가짜-02','금형 본체','','','',day(-6),'가짜업체',day(4),'','']],photos:[]})};
+document.getElementById('t').innerHTML=D.stock.map(s=>{const l=s[3]-s[4];return`<tr><td>${s[1]} ${s[2]}</td><td>${s[3].toLocaleString()}</td><td>${s[4].toLocaleString()}</td><td class="${l<300?'l':''}">${l.toLocaleString()}</td></tr>`}).join('');
+Chatbot.mount();
 </script></body></html>
