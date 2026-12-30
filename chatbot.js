@@ -392,8 +392,9 @@ function reply(q, D, now, ctx) {
     return { text: `${name ? name + ' ' : ''}전조는 ${l.length}가지입니다.`, ...(it ? { rows: l } : cut(l)), src: '전조 재고판' };
   }
   if (/생산\s*날짜/.test(q)) {
-    const a = orders(D, w ? w.from : today, w ? w.to : it ? '9999' : today).filter(x => mine(x) && (kind ? x.kind === kind : x.kind === '카바')), none = /안\s*적|없는|빠진|빈|안\s*쓴/.test(q), l = a.map(x => [`${show(x.date)} ${x.model}`, stamped(D, x.code, x.date) || '안 적힘']).filter(x => !none || x[1] === '안 적힘'), lab = w ? w.label : it ? '오늘부터' : '오늘';
-    return { text: a.length ? none ? `${lab} ${name ? name + ' ' : ''}발주 가운데 생산날짜를 안 적은 ${jo(kind || '카바', '은', '는')} ${l.length}가지입니다.` : `${lab} ${name ? name + ' ' : ''}${kind || '카바'} 생산날짜입니다.` : `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, ...cut(uniq(l.map(x => x.join('|'))).map(x => x.split('|')).map(x => [x[0], x[1], x[1] === '안 적힘'])), src: '발주서의 생산날짜' };
+    if (!kind) return { text: '전조와 카바 중에 어느 것을 볼까요?', asks: ['전조', '카바'].map(k => [k, `${k} ${q.trim()}`]) }; // 전조와 카바는 생산날짜를 따로 적는다(사용자 지시)
+    const a = orders(D, w ? w.from : today, w ? w.to : it ? '9999' : today).filter(x => mine(x) && x.kind === kind), none = /안\s*적|없는|빠진|빈|안\s*쓴/.test(q), l = a.map(x => [`${show(x.date)} ${x.model}`, stamped(D, x.code, x.date) || '안 적힘']).filter(x => !none || x[1] === '안 적힘'), lab = w ? w.label : it ? '오늘부터' : '오늘';
+    return { text: a.length ? none ? `${lab} ${name ? name + ' ' : ''}발주 가운데 생산날짜를 안 적은 ${jo(kind, '은', '는')} ${l.length}가지입니다.` : `${lab} ${name ? name + ' ' : ''}${kind} 생산날짜입니다.` : `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, ...cut(uniq(l.map(x => x.join('|'))).map(x => x.split('|')).map(x => [x[0], x[1], x[1] === '안 적힘'])), src: '발주서의 생산날짜' };
   }
   if (/준비|체크/.test(q) && !it) {
     const ds = uniq(orders(D, w ? w.from : today, w ? w.to : '9999').filter(x => sort ? x.t === sort : w || x.t === '확정').map(x => x.date)), ks = kind ? [kind] : ['전조', '카바'], l = ds.map(d => { const plan = !D.days.has(d), no = ks.filter(k => !checked(D, d, k, plan)); return [`${show(d)}${plan ? ' (임시)' : ''}`, no.length === ks.length ? '준비 안 됨' : no.length ? `${no[0]}만 남음` : '준비 완료', !!no.length] }), left = l.filter(x => x[2]).length;
