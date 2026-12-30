@@ -407,7 +407,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visib
 header{display:flex;align-items:center;gap:10px;background:#0F2F54;color:#fff;padding:8px 8px 8px 14px}header svg{width:38px}h2{margin:0;font-size:20px;flex:1}
 #x,#b{border:1.5px solid #6E9CCB;background:none;color:#fff;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
 #log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
-.me{align-self:flex-end;max-width:85%;background:#0F2F54;color:#fff;border-radius:10px;padding:8px 12px}
+.me{align-self:flex-end;max-width:85%;background:#0F2F54;color:#fff;border-radius:10px;padding:8px 12px}.me[data-n]{position:relative}.me[data-n]::before{content:attr(data-n);position:absolute;right:calc(100% + 6px);bottom:2px;min-width:24px;padding:0 6px;border-radius:12px;background:#FFD84A;color:#0F2F54;font-size:16px;font-weight:700;line-height:24px;text-align:center}
 .a{align-self:stretch;background:#EEF2F6;border-radius:10px;padding:10px 14px}.a p{margin:0}.a .t{font-weight:600}
 .k{margin-top:10px}dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #CBD5DF}dd{margin:0;font-weight:700;text-align:right;flex:none;max-width:60%}.l dd{color:#B3131B}
 .s{font-size:14px;color:#51606F;margin-top:8px!important}
@@ -520,29 +520,30 @@ function mount(asks = ASKS) {
     if (a.rows?.length) { const l = el('dl'); for (const [k, v, late] of a.rows) { const g = el('div', late ? 'l' : ''); g.append(el('dt', '', k), el('dd', '', v)); l.append(g) } d.append(l) }
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
     for (const x of [a.more, a.note]) if (x) d.append(el('p', 's', x)); if (a.src) d.append(el('p', 's', a.src)); log.append(d); return d };
-  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, past = [], jokes = { day: '', n: 0 };
-  const G = game($('#g'), el, () => { play(false); $('#x').focus() }), play = on => { $('#g').hidden = !on; log.hidden = $('form').hidden = on; $('h2').textContent = on ? '지게차 게임' : '챗봇'; on ? G.open() : G.stop() };
+  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, jokes = { day: '', n: 0 };
+  const G = game($('#g'), el, () => home()), play = on => { $('#g').hidden = !on; log.hidden = $('form').hidden = on; $('h2').textContent = on ? '지게차 게임' : '챗봇'; on ? G.open() : G.stop() };
   async function ask(q) {
-    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; past.push([[...log.childNodes], c.last, log.scrollTop]); $('#b').hidden = false;
+    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; $('#b').hidden = false;
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
     let a, bad = false; const joke = /농담|웃긴/.test(q); try {
       const { D, L } = __bot.data();
-      if (joke) { const d = iso(new Date); if (jokes.day !== d) jokes = { day: d, n: 0 }; jokes.n++; a = { text: JOKE[1], body: JOKE[2], note: jokes.n >= 3 && played() ? '오늘 게임은 이미 했습니다. 내일 다시 할 수 있습니다.' : '' } }
+      if (joke) { const d = iso(new Date); if (jokes.day !== d) jokes = { day: d, n: 0 }; jokes.n++; if (!played()) me.dataset.n = 4 - jokes.n; a = { text: JOKE[1], body: JOKE[2], note: jokes.n >= 3 && played() ? '오늘 게임은 이미 했습니다. 내일 다시 할 수 있습니다.' : '' } }
       else if (L.s !== 'live') a = { text: L.s === 'wait' ? '재고와 발주서를 아직 불러오는 중입니다. 잠시 뒤에 다시 물어봐 주세요.' : '지금은 새 숫자를 받지 못하고 있습니다. 인터넷을 확인하고 새로 불러온 뒤에 물어봐 주세요.' };
       else { if (needMold(q) || (c.last && needMold(c.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, c) }
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
     // 되물은 것도 '못함'으로 적는다
     wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (a.help || joke) log.append(ex);
-    log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
-    // 세 번째 누를 때마다 게임이 나온다(하루 한 판). 화면을 새로 고치면 누른 횟수는 다시 센다
-    if (joke && jokes.n >= 3 && !played()) { jokes.n = 0; play(true) }
+    log.scrollTop = me.offsetTop - log.offsetTop - 12;
+    // 숨은 게임: 농담을 누를 때마다 단톡방처럼 3, 2, 1이 뜨고, 1을 잠깐 보여 준 뒤 게임이 나온다(하루 한 판). 화면을 새로 고치면 다시 3부터 센다
+    if (joke && jokes.n >= 3 && !played()) { jokes.n = 0; await new Promise(f => setTimeout(f, 900)); if (my !== turn) return; play(true) }
+    busy = false;
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
-  const reset = () => { play(false); turn++; past = []; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
-  // 뒤로: 마지막에 묻고 답한 것 하나를 지우고 그 앞 화면으로 돌아간다
-  const back = () => { if (!$('#g').hidden) { play(false); return $('#b').focus() } const p = past.pop(); if (!p) return; turn++; busy = false; ctx = { last: p[1] }; log.replaceChildren(...p[0]); log.scrollTop = p[2]; if (!past.length) { $('#b').hidden = true; $('#x').focus() } };
-  $('#b').onclick = back;
+  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  // 뒤로: 묻던 중이든 게임 중이든 바로 챗봇 첫 화면으로 간다
+  const home = () => { reset(); $('#x').focus() };
+  $('#b').onclick = home;
   const toggle = on => { if (!on) reset(); $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
   $('#bot').onclick = () => toggle(true); $('#x').onclick = () => toggle(false);
   $('#p').onkeydown = e => { if (e.key === 'Escape') toggle(false) };
