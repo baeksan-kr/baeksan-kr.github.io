@@ -312,10 +312,8 @@ function note(q, a, ok) {
   const t = [a.text, ...(a.rows || []).map(x => `${x[0]}: ${x[1]}`), a.more, a.note].filter(Boolean).join('\n').slice(0, 1000);
   try { fetch(LOG, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ q, a: t, ok }) }).catch(() => {}) } catch {}
 }
-// 농담 탭. 새 농담은 맨 위에 한 줄 더한다: ['날짜', '물음', '답']
-const JOKES = [
-  ['2026-12-31', '지게차 배터리가 회식에 안 온 이유는?', '이미 방전돼서요.'],
-];
+// 농담 탭. 오늘 농담 하나만 둔다. 새 농담은 이 줄을 바꿔 쓴다: ['날짜', '물음', '답']
+const JOKE = ['2026-12-31', '지게차 배터리가 회식에 안 온 이유는?', '이미 방전돼서요.'];
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?'];
 function mount(asks = ASKS) {
   const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
@@ -341,7 +339,7 @@ function mount(asks = ASKS) {
     wait.remove(); say(a); note(q, a, !bad && !a.help && !/모르겠습니다/.test(a.text)); if (a.help) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
   }
-  for (const [d, x, y] of JOKES) { const c = el('div', 'a'); c.append(el('p', 's', `${+d.slice(5, 7)}월 ${+d.slice(8)}일`), el('p', 't', x), el('p', '', y)); $('#j').append(c) }
+  { const [d, x, y] = JOKE; const c = el('div', 'a'); c.append(el('p', 's', `${+d.slice(5, 7)}월 ${+d.slice(8)}일`), el('p', 't', x), el('p', '', y)); $('#j').append(c) }
   const tab = j => { $('#log').hidden = $('form').hidden = j; $('#j').hidden = !j; $('#t1').setAttribute('aria-selected', !j); $('#t2').setAttribute('aria-selected', j) };
   $('#t1').onclick = () => tab(false); $('#t2').onclick = () => tab(true);
   const toggle = on => { $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
