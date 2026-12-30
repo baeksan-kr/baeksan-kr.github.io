@@ -121,7 +121,7 @@ const group = (a, k) => { const m = new Map; for (const r of a) m.set(k(r), [...
 const pair = a => { const j = sum(a.filter(r => r.kind === '전조')), k = sum(a.filter(r => r.kind === '카바')); return !k ? c(j) : !j ? c(k) : j === k ? `각 ${c(j)}` : `전조 ${c(j)}, 카바 ${c(k)}` };
 const WRITE = /(변경해|수정해|등록해|취소해|폐기해|체크해|올려|보내|고쳐|바꿔|더해|빼|입력해|추가해|지워|저장해|적어)\s*(줘|주|라|놔)/;
 // 같은 뜻으로 쓰는 말을 한 가지로 맞춘다
-const SAME = [[/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
+const SAME = [[/(^|[^\d])(2\d)년(?!\s*(?:넘|이상|지난|지났|된|동안|전(?!조)|치))/g, '$120$2년'], [/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
 const canon = q => SAME.reduce((s, [a, b]) => s.replace(a, b), q);
 const MOLDID = /[A-Z]{3}\s*\d{5}/i, OUT = /나가면|나가도|가면|가도|보내면|맡기면|빠지면|없으면|고장\s*나면/, needMold = q => (OUT.test(q) && /\d\D+\d/.test(q) && /문제|괜찮|지장|돼|되나/.test(q)) || MOLDID.test(q) || moldWord(q);
 const moldWord = q => /금형|몰드|고치러|정비|수선|오래된|낡은|수리|고장|타발|shot|샷|톤수|못\s*만[드들]/i.test(q);
@@ -192,7 +192,7 @@ function reply(q, D, now, ctx) {
     if (it && !hit.length) return { text: `${jo(name, '으로', '로')} 찾은 금형이 없습니다.`.replace(/^(.*?)(으로|로) 찾은/, "'$1'에 맞는"), src: msrc };
     const outRow = m => D.repairs.find(x => x.m === m.id);
     // 수리 나가면 못 만드는 종류와, 그 종류의 재고로 버틸 수 있는지
-    if (/(가면|나가면|보내면|나면|없으면|빠지면|맡기면|문제|지장|괜찮|돼|되나)/.test(q) && /수리|고장|없으면|빠지면/.test(q) && !/어디|언제|나간|나갔|갔어|해야/.test(q)) {
+    if (/(가면|나가면|보내면|나면|없으면|빠지면|맡기면|문제|지장|괜찮|돼|되나)/.test(q) && /수리|고장|없으면|빠지면/.test(q) && !/어디|언제|나간|나갔|갔어|해야|가야|보내야|맡겨야/.test(q)) {
       const go = hit.filter(m => !m.scrap && !away.has(m.id) && m.kind === '전조'); if (!go.length) return { text: `${name} 전조 금형 가운데 수리 보낼 수 있는 것을 찾지 못했습니다.`, body: hit.some(m => away.has(m.id)) ? '이미 수리 나가 있습니다.' : '', src: msrc };
       const rows = []; let bad = 0, worst = null;
       for (const m of go) {
@@ -234,7 +234,7 @@ function reply(q, D, now, ctx) {
       const a = hit.filter(m => !m.scrap), over = a.filter(m => m.shot && m.limit && m.shot >= m.limit), l = it ? a : over;
       return { text: it ? `${name} 금형의 Shot 수입니다.` : over.length ? `기준 타발수를 넘은 금형은 ${over.length}개입니다.` : '기준 타발수를 넘은 금형이 없습니다. Shot 수를 적지 않은 금형은 알 수 없습니다.', ...cut(l.map(m => [`${title(m)} (${m.id})`, `${m.shot ? m.shot.toLocaleString() : '모름'} / ${m.limit ? m.limit.toLocaleString() : '모름'}`, over.includes(m)]), '개'), src: `${msrc}. 찍은 수 / 기준 타발수` };
     }
-    if (/수리|정비/.test(q) && /해야|곧|필요|때\s*(가|된)|다\s*된/.test(q)) {
+    if (/수리|정비/.test(q) && /해야|가야|보내야|맡겨야|보낼|곧|필요|때\s*(가|된)|다\s*된/.test(q) && !/언제\s*(와|오|돌아)|돌아/.test(q)) {
       const a = hit.filter(m => !m.scrap && m.shot && m.limit).sort((x, y) => y.shot / y.limit - x.shot / x.limit);
       return { text: a.length ? '기준 타발수에 많이 찬 금형 순서입니다.' : 'Shot 수와 기준이 적힌 금형이 없어서 알 수 없습니다.', ...cut(a.map(m => [`${title(m)} (${m.id})`, `${Math.round(m.shot / m.limit * 100)}%`, m.shot >= m.limit]), '개'), src: `${msrc}. 찍은 수를 기준 타발수로 나눈 값` };
     }
@@ -362,7 +362,10 @@ function reply(q, D, now, ctx) {
     // 확정만, 임시만 물으면 그 발주서만 본다. 임시만 볼 때는 확정이 나온 날의 임시도 보여 준다
     const pool = sort === '확정' ? D.firm.filter(inr).sort(byDate) : sort === '임시' ? D.plan.filter(inr).map(r => ({ ...r, t: '임시' })).sort(byDate) : orders(D, from, to).filter(inr);
     const a = pool.filter(r => mine(r) && (!kind || r.kind === kind)), lab = `${w ? w.label : '오늘부터'}${sort ? ` ${sort}` : ''}`, yr = w && !w.day && D.years[w.from.slice(0, 4)];
-    if (!a.length) { const v = yr && !it ? w.from.slice(0, 7) === w.to.slice(0, 7) ? num(yr[+w.from.slice(5, 7) - 1]) : yr.reduce((x, y) => x + num(y), 0) : 0; const other = sort && orders(D, from, to).filter(r => mine(r) && r.t !== sort).length; if (other) return { text: `${lab} ${name ? name + ' ' : ''}발주는 없습니다. ${sort === '임시' ? '확정만 있습니다' : to < today ? '지난 날은 나간 기록만 있습니다' : '아직 임시만 있습니다'}.`, asks: [[sort === '임시' ? '확정 보기' : to < today ? '나간 기록 보기' : '임시 보기', `${w ? w.text : ''} ${it ? it.text.join(' ') : ''} ${sort === '확정' ? '임시' : '확정'} 발주`]], src: osrc }; return v ? { text: `${w.label} 전조는 모두 ${c(v)}입니다. 형명별 자료는 없습니다.`, src: '월별 합계' } : { text: `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, body: w?.day && from >= today && (x => x ? `그다음 ${name ? name + ' ' : ''}발주는 ${show(x.date)}입니다.` : '')(orders(D, from, '9999').find(x => mine(x) && x.date > from)) || '', src: osrc } }
+    // 해나 달을 물었는데 형명별 자료가 그 앞부분에 없으면, 합계는 월별 합계로 말하고 형명별은 어디부터인지 밝힌다
+    const first = [...D.firm, ...D.plan].reduce((m, r) => r.date < m ? r.date : m, '9999'), gap = w && !w.day && first < '9999' && w.from < iso(plus(new Date(first + 'T00:00'), -7)), since = gap ? `형명별 자료는 ${first.slice(0, 4)}년 ${show(first)}부터 있습니다.` : '';
+    const whole = gap && yr && !it && !sort && kind !== '카바' && w.from.slice(5) === '01-01' && (w.to.slice(5) === '12-31' || w.to === today) ? yr.reduce((x, y) => x + num(y), 0) - (w.to === today ? sum(D.plan.filter(r => r.kind === '전조' && r.date > today && r.date.slice(0, 4) === today.slice(0, 4))) : 0) : 0;
+    if (!a.length) { const v = yr && !it ? w.from.slice(0, 7) === w.to.slice(0, 7) ? num(yr[+w.from.slice(5, 7) - 1]) : yr.reduce((x, y) => x + num(y), 0) : 0; const other = sort && orders(D, from, to).filter(r => mine(r) && r.t !== sort).length; if (other) return { text: `${lab} ${name ? name + ' ' : ''}발주는 없습니다. ${sort === '임시' ? '확정만 있습니다' : to < today ? '지난 날은 나간 기록만 있습니다' : '아직 임시만 있습니다'}.`, asks: [[sort === '임시' ? '확정 보기' : to < today ? '나간 기록 보기' : '임시 보기', `${w ? w.text : ''} ${it ? it.text.join(' ') : ''} ${sort === '확정' ? '임시' : '확정'} 발주`]], src: osrc }; return v ? { text: `${w.label} 전조는 모두 ${c(v)}입니다. 형명별 자료는 없습니다.`, src: '월별 합계' } : { text: `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, body: w?.day && from >= today && (x => x ? `그다음 ${name ? name + ' ' : ''}발주는 ${show(x.date)}입니다.` : '')(orders(D, from, '9999').find(x => mine(x) && x.date > from)) || since, src: osrc } }
     // 확정이야 임시야?
     if (/확정/.test(q) && /임시|계획/.test(q) || /확정\s*(이|인|됐|된|났|나왔|맞)/.test(q)) {
       const f = a.filter(r => r.t === '확정'), p = a.filter(r => r.t === '임시'), ds = group(a, r => r.date);
@@ -380,7 +383,7 @@ function reply(q, D, now, ctx) {
     const t = ['나간 것', '확정', '임시'].map(k => [k, b.filter(r => r.t === k)]).filter(x => x[1].length).map(([k, x]) => `${(to <= today && k === '나간 것') || sort ? '' : k + ' '}${['전조', '카바'].map(z => [z, sum(x.filter(r => r.kind === z))]).filter(z => z[1]).map(z => `${z[0]} ${c(z[1])}`).join(', ')}`).join(' / ');
     const byDay = it && !w?.day, tag = x => !sort && x.every(r => r.t === '임시') && to >= today ? ' (임시)' : '';
     const l = byDay ? group(b, r => r.date + '|' + r.model).map(([k, x]) => [`${show(k.slice(0, 10))} ${x[0].model}`, pair(x) + tag(x)]) : group(b, r => r.model).sort((x, y) => sum(y[1]) - sum(x[1])).map(([m, x]) => [m, pair(x) + tag(x)]);
-    return { text: `${lab} ${name ? name + ' ' : ''}발주는 ${t}입니다.`, ...(w?.day ? { rows: l } : cut(l, byDay ? '줄' : '가지')), asks, note: /왜|이유/.test(q) ? '왜 그런지는 자료에 적혀 있지 않습니다.' : '', src: sort === '확정' ? '확정 발주서' : sort === '임시' ? `임시 발주서${D.asof ? `, 조립계획서 ${show(D.asof)} 배포` : ''}` : osrc };
+    return { text: whole ? `${w.label} 전조는 모두 ${c(whole)}입니다.${to > today ? ' 오늘 뒤로 잡힌 것도 들어 있습니다.' : ''}` : `${lab} ${name ? name + ' ' : ''}발주는 ${t}입니다.`, body: whole ? `${since} 그 뒤로는 ${t}입니다.` : since, ...(w?.day ? { rows: l } : cut(l, byDay ? '줄' : '가지')), asks, note: /왜|이유/.test(q) ? '왜 그런지는 자료에 적혀 있지 않습니다.' : '', src: sort === '확정' ? '확정 발주서' : sort === '임시' ? `임시 발주서${D.asof ? `, 조립계획서 ${show(D.asof)} 배포` : ''}` : osrc };
   }
   if (/재고|남|몇\s*개|수량|얼마|있어|있나|비교|차이/.test(q)) {
     if (kind === '카바') return { text: '카바는 재고 자료가 없습니다. 카바는 나갈 날짜와 수량만 알 수 있습니다.' };
