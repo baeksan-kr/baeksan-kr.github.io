@@ -46,7 +46,19 @@ function when(q, now) {
   m = q.match(/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월/);
   if (m) { const mo = +m[2]; if (mo < 1 || mo > 12) return { bad: true }; return month(m[0], m[1] ? +m[1] : near([y - 1, y, y + 1].map(x => new Date(x, mo - 1, 15))).getFullYear(), mo - 1) }
   for (const [re, k] of [[/그저께|그제/, -2], [/어제/, -1], [/내일\s*모레|모레/, 2], [/내일/, 1], [/오늘/, 0]]) if ((m = q.match(re))) return mk(m[0], plus(now, k), plus(now, k));
-  if ((m = q.match(/(지난|저번|이번|다음)\s*주/))) { const k = { 이번: 0, 다음: 7 }[m[1]] ?? -7, a = plus(now, -((now.getDay() + 6) % 7) + k); return mk(m[0], a, plus(a, 6), (k < 0 ? '지난' : m[1]) + ' 주') }
+  // 요일: 주를 안 적으면 다가오는 그 요일, 지난 일을 물으면 지나간 그 요일
+  if ((m = q.match(/(?:(지난|저번|이번|다다음|다음)\s*(주)?\s*)?([월화수목금토일])요일/))) {
+    const i = '월화수목금토일'.indexOf(m[3]), t = (now.getDay() + 6) % 7, old = /지난|저번/.test(m[1] || '');
+    const k = m[2] || /다음/.test(m[1] || '') ? i - t + (old ? -7 : { 다음: 7, 다다음: 14 }[m[1]] || 0) : old || (!m[1] && /나갔|갔어|했어|였/.test(q)) ? -((t - i + 7) % 7 || (old ? 7 : 0)) : (i - t + 7) % 7;
+    return mk(m[0], plus(now, k), plus(now, k));
+  }
+  if ((m = q.match(/(\d{1,2})\s*일\s*(뒤|후|전)/))) { const k = m[2] === '전' ? -m[1] : +m[1]; return mk(m[0], plus(now, k), plus(now, k)) }
+  // 5일처럼 날만 적으면 다가오는 그날
+  if ((m = q.match(/(?<!\d)(\d{1,2})\s*일(?!\s*(동안|간|치|정도))/))) {
+    const da = +m[1], old = /나갔|갔어|했어|였/.test(q), a = [0, 1, 2, 3].map(x => new Date(y, now.getMonth() + (old ? -x : x), da)).filter(d => d.getDate() === da && (old ? iso(d) <= iso(now) : iso(d) >= iso(now)));
+    return a.length ? mk(m[0], a[0], a[0]) : { bad: true };
+  }
+  if ((m = q.match(/(지난|저번|이번|다다음|다음)\s*주/))) { const k = { 이번: 0, 다음: 7, 다다음: 14 }[m[1]] ?? -7, a = plus(now, -((now.getDay() + 6) % 7) + k); return mk(m[0], a, plus(a, 6), (k < 0 ? '지난' : m[1]) + ' 주') }
   if ((m = q.match(/(지난|저번|이번|다음)\s*달|이달/))) return month(m[0], y, now.getMonth() + ({ 지난: -1, 저번: -1, 다음: 1 }[m[1]] || 0));
   if ((m = q.match(/작년|지난\s*해|올해|금년|(20\d\d)\s*년/))) { const x = m[1] ? +m[1] : /작년|지난/.test(m[0]) ? y - 1 : y; return mk(m[0], new Date(x, 0, 1), new Date(x, 11, 31), `${x}년`) }
   return null;
@@ -105,15 +117,21 @@ const needMold = q => /금형|오래된|낡은|수리|고장|타발|shot|샷|톤
 function reply(q, D, now, ctx) {
   const today = iso(now), src = `전조 재고판, ${D.at || today} 기준`, msrc = '금형 정보', osrc = '확정 발주서와 임시 발주서';
   if (WRITE.test(q)) return { text: '챗봇은 보여 주기만 하고 숫자는 고치지 않습니다. 고칠 때는 전조 재고나 발주서 화면에서 해 주세요.' };
-  const w = when(q, now); if (w?.bad) return { text: '없는 날짜입니다. 날짜를 다시 확인해 주세요.' };
-  let r = w ? q.replace(w.text, ' ') : q; const w2 = when(r, now); if (w2 && !w2.bad) r = r.replace(w2.text, ' ');
+  let w = when(q, now); if (w?.bad) return { text: '없는 날짜입니다. 날짜를 다시 확인해 주세요.' };
+  let r = w ? q.replace(w.text, ' ') : q; let w2 = when(r, now); if (w && w2?.day && w2.to < w.from && /요일/.test(w2.text) && /부터/.test(r)) { const [yy, mm, dd] = w2.to.split('-').map(Number), d = iso(new Date(yy, mm - 1, dd + 7)); w2 = { ...w2, from: d, to: d, label: show(d) } }
+  if (w2 && !w2.bad) r = r.replace(w2.text, ' ');
+  // 월요일부터 수요일까지 / 화요일까지 / 화요일부터
+  if (w && w2 && !w2.bad && /부터/.test(r) && w2.to >= w.from) w = { ...w, to: w2.to, day: false, label: `${w.label}부터 ${w2.label}까지` };
+  else if (w && !w2 && /까지/.test(r) && w.to >= today) w = { ...w, from: today, day: w.to === today, label: `${w.label}까지` };
+  else if (w && !w2 && /부터/.test(r) && !/뭐부터|무엇부터/.test(r)) w = { ...w, to: '9999-12-31', day: false, label: `${w.label}부터` };
+  r = r.replace(/(?<!뭐|무엇)부터|까지/g, ' ');
   const it = item(r, D), bare = (it?.text || []).reduce((s, t) => s.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' '), r);
   const rest = bare.replace(/그럼|그러면|혹시|전조|카바|[은는이가도요의?!.,\s]/g, '');
   // 이어 묻기: 형명이나 날짜만 바꿔 물으면 앞 질문에 넣어 다시 읽는다
   if (!rest && ctx.last && (it || w || /전조|카바/.test(q))) { const l = ctx.last, k = q.match(/전조|카바/); return reply(`${w ? w.text : l.when} ${it ? it.text.join(' ') : l.item} ${k ? l.bare.replace(/전조|카바/g, '') + ' ' + k[0] : l.bare}`, D, now, { last: null, keep: ctx }) }
   const save = { when: w ? w.text + (w2?.text ? ' ' + w2.text : '') : '', item: it ? it.text.join(' ') : '', bare }; (ctx.keep || ctx).last = save;
   const name = it ? it.asked : '', mine = r => !it || it.order(r), S = it ? it.hits : D.stock, kind = /카바/.test(q) ? '카바' : /전조/.test(q) ? '전조' : '';
-  const lastPlan = [...D.firm, ...D.plan].reduce((m, r) => r.date > m ? r.date : m, today), end = w ? w.to : lastPlan;
+  const lastPlan = [...D.firm, ...D.plan].reduce((m, r) => r.date > m ? r.date : m, today), end = w && w.to < '9999' ? w.to : lastPlan;
   const known = !it || it.hits.length || it.models.size, unknown = { text: `'${name}'에 맞는 형명을 찾지 못했습니다. 형명을 다시 확인해 주세요.` };
   const isMold = needMold(q) && D.molds, qty = [...bare.matchAll(QTY)].map(m => num(m[1]));
 
@@ -224,7 +242,7 @@ function reply(q, D, now, ctx) {
     const t = ['확정', '임시'].map(k => [k, a.filter(r => r.t === k)]).filter(x => x[1].length).map(([k, x]) => `${to < today && k === '임시' ? '' : k + ' '}${['전조', '카바'].map(z => [z, sum(x.filter(r => r.kind === z))]).filter(z => z[1]).map(z => `${z[0]} ${c(z[1])}`).join(', ')}`).join(' / ');
     const byDay = it && !w?.day, tag = x => x.every(r => r.t === '임시') && to >= today ? ' (임시)' : '';
     const l = byDay ? group(a, r => r.date + '|' + r.model).map(([k, x]) => [`${show(k.slice(0, 10))} ${x[0].model}`, pair(x) + tag(x)]) : group(a, r => r.model).sort((x, y) => sum(y[1]) - sum(x[1])).map(([m, x]) => [m, pair(x) + tag(x)]);
-    return { text: `${lab} ${name ? name + ' ' : ''}발주는 ${t}입니다.`, ...cut(l, byDay ? '줄' : '가지'), src: osrc };
+    return { text: `${lab} ${name ? name + ' ' : ''}발주는 ${t}입니다.`, ...(w?.day ? { rows: l } : cut(l, byDay ? '줄' : '가지')), src: osrc };
   }
   if (/재고|남|몇\s*개|수량|얼마|있어|있나/.test(q)) {
     if (kind === '카바') return { text: '카바는 재고 자료가 없습니다. 카바는 나갈 날짜와 수량만 알 수 있습니다.' };
