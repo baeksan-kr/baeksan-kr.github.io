@@ -23,7 +23,8 @@ const po=F.flatMap(([i,model,q],n)=>[MC,MD].map(f=>({row:n+2,order:'가짜',code
 for(const[i,m,q]of P)(days[W[i]]??=[]).push([m,q,0,MC(of(m)),MD(of(m))]);
 for(const[k,m,q]of[[-30,'VCF280M',900],[-30,'VCE600',500],[-32,'VCD400M',300],[-34,'VCI300',400]])(days[day(k)]??=[]).push([m,q,0,MC(of(m)),MD(of(m))]);
 const D={stock:G.map(([n,g,h,t,ms],i)=>['가짜'+(i+1),n,String(h),t,po.filter(r=>r.code===MC(i)).reduce((a,r)=>a+r.q,0),g,[MC(i)],ms.join(', '),i+5]),po,days,years:{},codes:G.map(([n,,h,,ms],i)=>[MC(i),n,h,ms.map(m=>[m,MD(i),''])]),asof:day(0)},L={s:'live',at:'가짜 숫자'};
-const mr=(id,k,n,mk,x='',sh='')=>[id,k,n,mk,'','','가짜업체','','',x,'','','','','','',sh,''];
+const MADE={'가짜-01':'2015-03-02','가짜-02':'2009-05-12','가짜-03':'2021-11-30','가짜-05':'2001-01-01','가짜-06':'2012'};
+const mr=(id,k,n,mk,x='',sh='')=>[id,k,n,mk,'','','가짜업체','','',x,'','',MADE[id]||'','','','',sh,''];
 window.__bot={data:()=>({D,L}),mold:async()=>({ok:true,molds:[mr('가짜-01','전조','280 전조','280-484, 280-513','','120,000 / 500,000'),mr('가짜-02','전조','480-280','480-513, 280-513','','510,000 / 500,000'),mr('가짜-03','전조','400','400-389'),mr('가짜-04','전조','480','480-447'),mr('가짜-05','전조','280 옛것','280-513','폐기'),mr('가짜-06','카바','VCF280 카바',''),mr('가짜-07','카바','VCF335 카바','')],repairs:[['r1','가짜-02','금형 본체','','','',day(-6),'가짜업체',day(4),'','']],photos:[]})};
 document.getElementById('t').innerHTML=D.stock.map(s=>{const l=s[3]-s[4];return`<tr><td>${s[1]} ${s[2]}</td><td>${s[3].toLocaleString()}</td><td>${s[4].toLocaleString()}</td><td class="${l<300?'l':''}">${l.toLocaleString()}</td></tr>`}).join('');
 Chatbot.mount();
