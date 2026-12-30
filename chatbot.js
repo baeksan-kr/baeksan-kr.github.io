@@ -424,6 +424,7 @@ const setPlayed = () => { if (testing()) return; playedOn = iso(new Date); try {
 function game(box, el, leave) {
   const info = el('p', 'gi'), cv = el('canvas'), msg = el('div', 'gm'), g = cv.getContext('2d'); let raf = 0, st = null;
   cv.tabIndex = 0; cv.setAttribute('aria-label', '지게차 게임. 왼쪽과 오른쪽 화살표로 움직입니다'); info.setAttribute('role', 'status'); box.append(info, cv, msg);
+  const HOW = matchMedia('(hover:hover)').matches ? '마우스를 좌우로 움직이거나 화살표 ← → 를 누르면 지게차가 움직입니다.' : '화면에 손가락을 대고 좌우로 움직이면 지게차가 따라옵니다.';
   const status = () => { info.textContent = `받은 배터리 ${st ? st.n : 0}개   목숨 ${st ? st.life : 3}개` };
   const card = (h, p, b, fn) => { const go = el('button', '', b); go.type = 'button'; go.onclick = fn; msg.replaceChildren(el('p', 't', h), ...p.map(x => el('p', '', x)), go); msg.hidden = false; go.focus() };
   const rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) };
@@ -435,6 +436,8 @@ function game(box, el, leave) {
   }
   function step(now) {
     const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 560 * dt));
+    // 시작하고 3초는 조작법을 보여 주며 움직여 보게 한다
+    if ((s.ready -= dt) > 0) { draw(); const F = "'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", o = Math.sin(now / 180) * 6, y = s.H - 80; g.textAlign = 'center'; g.fillStyle = '#0F2F54'; g.font = `700 72px ${F}`; g.fillText(Math.ceil(s.ready), s.W / 2, s.H * .32); g.font = `700 20px ${F}`; g.fillText(matchMedia('(hover:hover)').matches ? '마우스나 ← → 로 움직이세요' : '손가락으로 좌우로 움직이세요', s.W / 2, s.H * .32 + 44); g.font = `700 30px ${F}`; g.fillText('←', s.x - 62 - o, y + 56); g.fillText('→', s.x + 62 + o, y + 56); raf = requestAnimationFrame(step); return }
     s.age += dt; const v = Math.min(620, 260 + s.age * 9); s.wait -= dt; // 갈수록 빨리, 많이 떨어진다
     if (s.wait <= 0) { for (let k = 0; k < 1 + (s.age > 15 && Math.random() < .3) + (s.age > 35 && Math.random() < .5); k++) s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10 - k * 40, bad: s.age > 4 && Math.random() < .25 }); s.wait = Math.max(.2, .85 - s.age * .016) }
     s.drops = s.drops.filter(d => { d.y += v * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { d.bad ? s.life-- : s.n++; return false } if (d.y > s.H) { if (!d.bad) s.life--; return false } return true });
@@ -453,22 +456,24 @@ function game(box, el, leave) {
       for (let i = 0; i < load; i++) cell(x - 48 + i % 2 * 32, floor - 28 - Math.floor(i / 2) * 26, false);
       rect('#0F2F54', b + 30, floor - 138, 6, 66); rect('#0F2F54', b + 98, floor - 138, 6, 66); rect('#0F2F54', b + 24, floor - 144, 88, 8); rect('#FFD54A', b, floor - 76, 140, 58);
       g.fillStyle = '#0F2F54'; g.font = "700 26px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; g.textAlign = 'center'; g.fillText('백산산업', b + 70, floor - 38); wheel(b + 28, floor - 15); wheel(b + 112, floor - 15) };
+    const CAP = '열심히 일합시다!', cap = y => { g.font = "700 26px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; const w = g.measureText(CAP).width + 36; rect('#0F2F54', (W - w) / 2, y - 34, w, 50); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(CAP, W / 2, y) }, rolled = 7 + (H + all + 40) / 85;
     const roll = now => {
       const e = (now - t0) / 1000; g.clearRect(0, 0, W, H); rect('#CBD5DF', 0, floor, W, 6);
       const x = e < 3.4 ? -1 : (e - 3.4) / 4 * (W + 240); let got = 0;
       for (const p of pile) { if (p.x < x) { got++; continue } const y = Math.min(p.y, -20 + Math.max(0, e - p.at) * 520); if (e > p.at) cell(p.x, y, p.bad) }
-      if (x > 0 && x < W + 240) { truck(x, Math.min(8, Math.ceil(got / 6))); info.textContent = '백산산업 지게차가 배터리를 거둬 갑니다.' }
+      if (x > 0 && x < W + 240) { truck(x, Math.min(8, Math.ceil(got / 6))); info.textContent = '백산산업 지게차가 배터리를 거둬 갑니다.'; cap(H * .3) }
       if (e > 7) { info.textContent = '크레딧'; let y = H + 20 - (e - 7) * 85; g.textAlign = 'center'; for (const [s, z] of lines) { g.fillStyle = z < 16 ? '#51606F' : '#0F2F54'; g.font = `${z < 16 ? 400 : 700} ${z}px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; y += z * 1.7; g.fillText(s, W / 2, y) } }
-      if (e < 7 + (H + all + 40) / 85) raf = requestAnimationFrame(roll);
+      if (e > rolled) cap(H / 2); // 자막을 한 번 더 띄우고 끝낸다
+      if (e < rolled + 3) raf = requestAnimationFrame(roll);
       else { raf = 0; g.clearRect(0, 0, W, H); info.textContent = `받은 배터리 ${n}개`; card(`배터리 ${n}개를 받았습니다.`, [n >= 40 ? '지게차 달인입니다.' : n >= 15 ? '솜씨가 좋습니다.' : '내일은 더 받아 보세요.', testing() ? '지금은 시험 중이라 또 할 수 있습니다.' : '게임은 하루에 한 번입니다. 내일 다시 할 수 있습니다.'], testing() ? '다시 하기' : '챗봇으로 돌아가기', testing() ? start : leave) }
     };
     st = null; raf = requestAnimationFrame(roll);
   }
-  function start() { if (played()) return leave(); setPlayed(); const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, age: 0, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
+  function start() { if (played()) return leave(); setPlayed(); const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, age: 0, ready: 3, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
   const move = e => { if (st) st.x = Math.max(34, Math.min(st.W - 34, e.clientX - cv.getBoundingClientRect().left)) }; cv.onpointerdown = cv.onpointermove = move;
   const DIR = { ArrowLeft: -1, ArrowRight: 1 };
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
-  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', ['지게차를 움직여 초록 배터리를 받으세요.', '빨간 배터리는 고장 난 것이니 피하세요. 초록을 놓치거나 빨강을 받으면 목숨이 줄어듭니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
+  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 초록을 놓치거나 빨강을 받으면 목숨이 줄어듭니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
 }
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
