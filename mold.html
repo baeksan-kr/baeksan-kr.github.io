@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>금형 정보</title><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#0F2F54;--blue:#1D5FA8;--ink:#13263A;--sub:#51606F;--line:#D5DDE5;--late:#B3131B;--need:#A34A00;--plan:#6B5600;--out:#1D5FA8;--done:#3D5A47}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:light;margin:0;background:#fff;color:var(--ink);font:17px/1.5 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:var(--navy);color:#fff;padding:22px max(16px,calc((100% - 1040px)/2)) 0}
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin:14px 0 22px}
+h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:46px;border-radius:6px;padding:0 16px;font-weight:600;border:1.5px solid var(--navy);background:#fff;color:var(--navy)}
+button.go{background:var(--navy);color:#fff}header .go{background:#fff;color:var(--navy);border-color:#fff;min-height:52px;padding:0 22px}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2F7FD0;outline-offset:2px}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#tabs button{border:0;border-radius:6px 6px 0 0;background:#1F4A78;color:#fff;padding:10px 6px;display:flex;flex-direction:column;align-items:center;font-weight:500;font-size:15px;line-height:1.3}
+#tabs b{font-size:28px;line-height:1.15}#tabs [aria-pressed=true]{background:#fff;color:var(--navy);font-weight:700}
+main{max-width:1040px;margin:auto;padding:18px 16px 90px}
+.find{display:flex;gap:10px;margin-bottom:6px}.find input{flex:1}
+input,select,textarea{width:100%;min-height:48px;border:1.5px solid #7C8A99;border-radius:6px;padding:8px 12px;background:#fff}
+ul{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:6px 18px;align-items:start}
+.st{font-weight:700;color:var(--c)}.st small{display:block;font-size:22px;line-height:1.2}
+h2{margin:0;font-size:21px;line-height:1.3}li p{margin:2px 0 0}.d{color:var(--sub);font-size:15px}.warn{color:var(--late);font-weight:600}
+.act{display:flex;gap:8px;flex-wrap:wrap;justify-content:end;max-width:330px}
+#none{padding:48px 0;text-align:center;color:var(--sub)}
+footer{margin-top:26px;color:var(--sub);font-size:15px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+dialog{border:0;border-radius:10px;padding:0;width:min(520px,calc(100vw - 24px));max-height:92dvh;color:var(--ink);background:#fff}dialog::backdrop{background:#0F2F54B3}
+form{padding:22px;display:grid;gap:14px}form h2{font-size:24px}label{font-weight:600;display:grid;gap:6px}label[hidden]{display:none}
+#err{margin:0;color:var(--late);font-weight:600}#err:empty{display:none}.row{display:flex;gap:8px}.row .go{flex:1}
+#del{border-color:var(--late);color:var(--late)}[hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:18px;translate:-50%;background:var(--ink);color:#fff;border-radius:8px;padding:8px 8px 8px 18px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}#toast button{flex:none;min-height:44px;border-color:#fff}
+@media(max-width:640px){h1{font-size:28px}.top .go{width:100%}#tabs{gap:3px}#tabs button{font-size:13px;padding:8px 2px}#tabs b{font-size:23px}li{grid-template-columns:minmax(0,1fr)}.st{display:flex;gap:8px;align-items:baseline}.st small{font-size:17px}.act{justify-content:start;max-width:none;margin-top:6px}.act button{flex:1;white-space:nowrap}}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px}nav button{background:none;border-color:#6E9CCB;color:#fff;font-size:20px;min-height:52px}nav [aria-current=page]{background:#fff;color:var(--navy);border-color:#fff}#sub{display:flex;gap:20px;margin:-8px 0 14px}#sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#BCD3EA;padding:0 2px}#sub [aria-current=page]{color:#fff;border-color:#fff}
+#tabs[hidden]{display:none}#stop{margin:0 0 14px;padding:12px 14px;background:#FBE9E7;color:#7E0D13;border-radius:6px;font-weight:600}.imp{color:#7E0D13;font-size:15px}.chk{color:var(--need);font-weight:600;font-size:15px}
+.tick{display:flex;align-items:center;gap:10px}.tick[hidden]{display:none}.tick input{width:24px;min-height:24px;accent-color:var(--navy)}label small{font-weight:400;color:var(--sub);font-size:14px}h3{font-size:19px;margin:26px 0 4px}#lost{margin:0 0 8px;padding:12px 14px;background:#FFF3E0;color:#6E3200;border-radius:6px}
+
+#net{margin:0 0 14px;font-weight:600;color:var(--need)}
+.ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ph button{padding:0;border:1px solid var(--line);width:76px;height:76px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+#pv{width:min(900px,calc(100vw - 24px))}#pv>div{padding:16px;display:grid;gap:12px}#pv img{width:100%;height:min(62dvh,640px);object-fit:contain;background:#EEF2F6;border-radius:6px}#pv p{margin:0;font-weight:600}#pv .row{flex-wrap:wrap}#pv .row button{flex:1 0 auto;padding:0 10px;white-space:nowrap}#pd{border-color:var(--late);color:var(--late)}
+#kinds{grid-template-columns:repeat(3,1fr)}@media(max-width:700px){.act{display:flex}.act button{flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
+#f .row{position:sticky;bottom:0;background:#fff;padding:10px 0 14px;margin-bottom:-14px;border-top:1px solid var(--line)}
+.more{margin-top:8px;font-size:14px}.more summary{display:inline-flex;align-items:center;min-height:32px;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:3px;list-style:none}.more summary::-webkit-details-marker{display:none}.more summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.more dl{margin:4px 0 0;padding:10px 12px;background:#EEF2F6;border-radius:6px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;max-width:420px}.more button{margin-top:8px;min-height:36px;padding:4px 12px;font-size:14px}.more dt{color:#52606D}.more dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+</style></head><body>
+<header><nav id="kinds"><button id="kj">전조</button><button id="kc">카바</button><button id="ke">기타</button></nav><div class="top"><h1 id="h1">전조 금형 수리</h1><button class="go" id="add"></button></div><div id="sub"><button id="vm">금형 목록</button><button id="vr">수리 기록</button></div><div id="tabs"></div></header>
+<main><p id="net" role="status">기록을 불러오는 중입니다.</p><p id="stop" hidden></p><p id="lost" hidden></p><div class="find"><input id="q" type="search" aria-label="찾기"><button id="all">전체 보기</button></div>
+<ul id="list"></ul><p id="none" hidden></p>
+<footer><span>고치면 모든 직원 화면에 같이 바뀝니다. 재고 숫자에는 들어가지 않습니다.</span></footer></main>
+<dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate><h2 id="dt"></h2>
+<label data-m="add edit">금형<select id="m"></select></label>
+<label class="jo" data-m="add edit">어디를 수리하나요?<select id="part"></select></label>
+<p id="imp" class="imp" style="margin:0"></p>
+<label data-m="add edit">고장 내용<textarea id="why" rows="2"></textarea></label>
+<label data-m="edit">접수일<input type="date" id="got"></label>
+<label data-m="add plan edit">나갈 예정일<input type="date" id="plan"></label>
+<label data-m="out edit">나간 날<input type="date" id="out"></label>
+<label data-m="out edit">수리 업체<input id="shop" list="shops"><datalist id="shops"></datalist></label>
+<label data-m="out edit">돌아올 예정일<input type="date" id="due"></label>
+<label data-m="back edit">돌아온 날<input type="date" id="back"></label>
+<label data-m="add back edit">메모<input id="memo"></label>
+<label data-m="mold newmold">관리번호<input id="mid" autocapitalize="characters"></label>
+<label data-m="mold newmold">금형 이름<input id="mname"></label>
+<label data-m="mold newmold">제작업체<input id="mmaker" list="makers"><datalist id="makers"></datalist></label>
+<label class="jo" data-m="mold newmold">만드는 종류<small>쉼표로 나눠 적습니다. 예: 268-513, A92-513</small><input id="mmakes"></label>
+<label class="jo" data-m="mold newmold">안장 부품<small>쉼표로 나눠 적습니다. 예: 280-513 안장25</small><textarea id="msad" rows="2"></textarea></label>
+<label data-m="mold newmold">확인할 것<small>확인이 끝나면 지우세요.</small><input id="mcheck"></label>
+<label data-m="mold" class="tick"><input type="checkbox" id="mscrap">폐기한 금형</label>
+<label data-m="info">자산번호<input id="i0"></label>
+<label data-m="info">RFID 번호<input id="i1"></label>
+<label data-m="info">제작일<input id="i2" type="date"></label>
+<label data-m="info">Cavity<input id="i3"></label>
+<label data-m="info">원자재<input id="i4"></label>
+<label data-m="info">CT<input id="i5"></label>
+<label data-m="info">기준 타발수<input id="i6"></label>
+<label data-m="info">금형 등급<input id="i7"></label>
+<label data-m="info">사출기 톤수<small>압출기는 75mm처럼 mm까지 적습니다.</small><input id="iton"></label>
+<p id="err" role="alert"></p><div class="row"><button type="button" id="del">지우기</button><button type="button" id="x">취소</button><button class="go">저장</button></div></form></dialog>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<dialog id="pv" aria-labelledby="pt"><div><p id="pt"></p><img id="pi" alt=""><div class="row"><button id="pp">이전</button><button id="pn">다음</button><button id="pd">지우기</button><button id="px" class="go">닫기</button></div></div></dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo">되돌리기</button></div>
+<script>{
+const $=i=>document.getElementById(i),F=['m','part','why','got','plan','out','shop','due','back','memo'],G=['mid','mname','mmaker','mmakes','msad','mcheck'],BODY='금형 본체',N=['i0','i1','i2','i3','i4','i5','i6','i7','iton'];
+let TYPES=[];
+const S=[['late','예정일 지남'],['plan','나갈 예정'],['need','수리 필요'],['out','수리 나감'],['done','수리 완료']],name=Object.fromEntries(S);
+const day=(n=0)=>{const d=new Date;d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const utc=s=>{const[y,m,d]=s.split('-');return Date.UTC(y,m-1,d)},left=s=>Math.round((utc(s)-utc(day()))/864e5),show=s=>{const[,m,d]=s.split('-');return`${+m}월 ${+d}일(${'일월화수목금토'[new Date(utc(s)).getUTCDay()]})`};
+const MAX=10;let shots=[],pickFor='',at=null,back=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),cut=s=>[...new Set(s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+const state=r=>r.back?'done':r.out?'out':!r.plan?'need':left(r.plan)<0?'late':'plan';
+const D={molds:[],rows:[]},raw={molds:new Map,repairs:new Map,photos:new Map};
+let tab='',mode='',cur=null,timer,view='',kind='',live=false;
+const mold=id=>D.molds.find(m=>m.id===id)||{id,name:'정하지 않은 금형',makes:[],sad:[]},label=m=>m.makes.join(' + ')||m.name,here=m=>(m.k||'')===kind,mine=()=>D.rows.filter(r=>here(mold(r.m)));
+const gone=()=>new Set(D.rows.filter(r=>r.part===BODY&&state(r)==='out').map(r=>r.m));
+// 이 금형 본체가 없을 때 만들 수 없는 종류와, 남은 다른 금형으로 되는 종류
+const effect=id=>{const g=gone(),o=D.molds.filter(m=>!m.scrap&&m.id!==id&&!g.has(m.id)),mk=mold(id).makes;return{no:mk.filter(t=>!o.some(m=>m.makes.includes(t))),ok:mk.filter(t=>o.some(m=>m.makes.includes(t)))}};
+const tell=(id,part,now)=>{if(!id||mold(id).k)return'';if(part!==BODY)return`${now?'지금 못 씀':'나가면 못 씀'}: ${part} (금형 본체는 그대로 씁니다)`;const e=effect(id);return[e.no.length&&`${now?'지금 못 만듦':'나가면 못 만듦'}: ${e.no.join(', ')}`,e.ok.length&&`다른 금형으로 가능: ${e.ok.join(', ')}`].filter(Boolean).join(' · ')};
+const toast=msg=>{$('toast').firstElementChild.textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)};
+// 구글 코드로 읽고 쓴다. 주소와 토큰은 인트라넷 화면이 갖고 있다
+const A=parent!==window&&parent.__baek;if(!A)location.replace('/#mold');
+const ask1=async b=>{let r;try{r=await(await fetch(A.url,{method:'POST',body:JSON.stringify({token:A.token,...b}),signal:AbortSignal.timeout(60000)})).json()}catch{throw{code:'net'}}if(r.login){localStorage.removeItem('baeksan-in');parent.location.reload()}if(!r.ok)throw{code:r.changed?'changed':r.full?'full':'no'};return r};
+// 시트 한 줄과 화면에서 쓰는 모양을 서로 바꾼다. 읽은 줄은 기억해 두었다가, 저장할 때 그사이 바뀌었는지 보는 데 쓴다
+const ROW=new WeakMap,KN={전조:'',카바:'c',기타:'e'},KS={c:'카바',e:'기타'},RF=['m','part','why','got','plan','out','shop','due','back','memo'],tx=x=>String(x??'').replace(/^[=+]+/,'').slice(0,500);
+const from1={molds:r=>({id:r[0],k:KN[r[1]]||'',name:r[2],makes:cut(r[3]),sad:cut(r[4]),ton:r[5],maker:r[6],year:r[7],check:r[8],scrap:r[9]?1:0,info:r.slice(10,18)}),repairs:r=>Object.fromEntries(RF.map((f,i)=>[f,r[i+1]]))};
+const toRow={molds:(id,m)=>[id,KS[m.k]||'전조',m.name,m.makes.join(', '),m.sad.join(', '),m.ton,m.maker,m.year,m.check,m.scrap?'폐기':'',...Array.from({length:8},(_,i)=>m.info?.[i])].map(tx),repairs:(id,x)=>[id,...RF.map(f=>x[f])].map(tx)};
+const rowOf=(k,id,o)=>o?ROW.get(o)||toRow[k](id,o):null;
+const apply=async(k,id,from,to)=>{const now=to&&toRow[k](id,to);try{await ask1({tool:'mold_put',kind:k,id,old:rowOf(k,id,from),now})}catch(e){if(e.code==='changed')load();throw e}
+ if(now){const o=from1[k](now);ROW.set(o,now);raw[k].set(id,o)}else raw[k].delete(id);show1();load()};
+const why=e=>({changed:'그사이 다른 사람이 고쳤습니다. 창을 닫고 바뀐 내용을 본 뒤 다시 해 주세요.',full:`금형 하나에 ${MAX}장까지 붙일 수 있습니다.`})[e?.code]||'저장하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.';
+const change=async(k,id,to,msg)=>{const from=raw[k].get(id);await apply(k,id,from,to);back=()=>apply(k,id,to,from);$('undo').hidden=false;toast(msg)};
+const ready=()=>live||(toast('기록을 아직 불러오지 못했습니다. 잠시 뒤에 다시 해 주세요.'),$('undo').hidden=true,false);
+const dd=n=>n===0?'오늘':n>0?`${n}일 뒤`:`${-n}일 지남`,hit=a=>{const q=$('q').value.trim().toLowerCase();return!q||a.join(' ').toLowerCase().includes(q)};
+function row(r){const s=state(r),m=mold(r.m),k=s==='late'||s==='plan'?dd(left(r.plan)):'',lateBack=s==='out'&&r.due&&left(r.due)<0;
+ const d=[r.got&&`접수 ${show(r.got)}`,r.plan&&!r.out&&`나갈 예정 ${show(r.plan)}`,r.out&&`나간 날 ${show(r.out)}`,r.shop,r.due&&!r.back&&`돌아올 예정 ${show(r.due)}`,r.back&&`돌아온 날 ${show(r.back)}`].filter(Boolean).map(esc).join(' · ');
+ const a={need:[['plan','나갈 날 정하기'],['out','수리 나감']],plan:[['plan','날짜 바꾸기'],['out','수리 나감']],late:[['plan','날짜 바꾸기'],['out','수리 나감']],out:[['back','돌아옴']],done:[]}[s];
+ return`<li><div class="st" style="--c:var(--${s})">${name[s]}<small>${k}</small></div><div><h2>${esc(label(m))}</h2><p class="d">${esc(m.id)}${m.k?'':' · '+esc(m.name)}${m.maker?' · 제작 '+esc(m.maker):''}</p><p>${m.k?esc(r.why):`<b>${esc(r.part)}</b>${r.why?' · '+esc(r.why):''}`}${r.ex?' <span class="d">(예시)</span>':''}</p><p class="d">${d}</p>${s!=='done'&&!m.k?`<p class="imp">${esc(tell(r.m,r.part,s==='out'))}</p>`:''}${lateBack?`<p class="warn">돌아올 날이 ${-left(r.due)}일 지났습니다</p>`:''}${r.memo?`<p class="d">메모: ${esc(r.memo)}</p>`:''}${more(m)}</div><div class="act">${a.map(([x,t],i)=>`<button data-a="${x}" data-id="${esc(r.id)}"${i===a.length-1?' class="go"':''}>${t}</button>`).join('')}<button data-a="edit" data-id="${esc(r.id)}">고치기</button></div></li>`}
+const WHAT=['자산번호','RFID 번호','제작일','Cavity','원자재','CT','기준 타발수','금형 등급'],wide=new Set;
+const info=m=>m.info||[];
+const more=m=>`<details class="more" data-more="${esc(m.id)}"${wide.has(m.id)?' open':''}><summary>${wide.has(m.id)?'접기':'자세히 보기'}</summary><dl>${WHAT.map((w,i)=>`<dt>${w}</dt><dd>${esc(info(m)[i]||'모름')}</dd>`).join('')}</dl><button data-a="info" data-id="${esc(m.id)}">내용 고치기</button></details>`;
+const of=id=>shots.filter(p=>p.m===id),NOPIC='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',small=new Map,big=new Map,asked=new Set;
+// 작은 사진은 화면에 나온 금형 것만 묶어서 받는다
+const pics=async()=>{const ids=[...new Set([...document.querySelectorAll('[data-ph]')].map(i=>i.dataset.ph))].filter(i=>!small.has(i)&&!asked.has(i)).slice(0,40);if(!ids.length)return;ids.forEach(i=>asked.add(i));
+ try{const r=await ask1({tool:'mold_thumbs',ids});for(const i in r.thumbs)small.set(i,'data:image/jpeg;base64,'+r.thumbs[i]);document.querySelectorAll('[data-ph]').forEach(i=>{if(small.has(i.dataset.ph))i.src=small.get(i.dataset.ph)});pics()}catch{ids.forEach(i=>asked.delete(i))}};
+const shrink=async(f,n)=>{const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,n/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error()),'image/jpeg',n>300?.82:.7))}finally{URL.revokeObjectURL(u)}};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+const upload=async(m,a,b)=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),s=await b64(b),g=await b64(a);await ask1({tool:'mold_addphoto',id,m,big:g,small:s});small.set(id,'data:image/jpeg;base64,'+s);big.set(id,'data:image/jpeg;base64,'+g);shots.push({id,m,at:Date.now()});draw()};
+async function attach(id,list){$('undo').hidden=true;
+ const room=MAX-of(id).length,use=list.slice(0,room);let good=0,unread=0,fail='';
+ for(const[i,f]of use.entries()){toast(`사진 저장하는 중 ${i+1}/${use.length}`);let a,b;try{a=await shrink(f,1600);b=await shrink(f,240)}catch{unread++;continue}try{await upload(id,a,b);good++}catch(e){fail=why(e);break}}
+ $('undo').hidden=true;toast([good&&`사진 ${good}장 붙였습니다.`,list.length>room&&`금형 하나에 ${MAX}장까지라 ${list.length-room}장은 빠졌습니다.`,unread&&`${unread}장은 열 수 없는 사진입니다.`,fail].filter(Boolean).join(' '))}
+function view1(id,i){const a=of(id);if(!a.length)return $('pv').close();i=(i+a.length)%a.length;at={id,i};$('pt').textContent=`${label(mold(id))} · 사진 ${i+1}/${a.length}`;const id1=a[i].id;$('pi').src=big.get(id1)||small.get(id1)||NOPIC;if(!big.has(id1))ask1({tool:'mold_photo',id:id1}).then(r=>{big.set(id1,'data:image/jpeg;base64,'+r.data);if($('pv').open&&of(at.id)[at.i]?.id===id1)$('pi').src=big.get(id1)}).catch(()=>{if($('pv').open)$('pt').textContent+=' · 큰 사진을 불러오지 못했습니다'});$('pi').alt=$('pt').textContent;$('pp').hidden=$('pn').hidden=a.length<2;if(!$('pv').open)$('pv').showModal()}
+function mrow(m){const ph=of(m.id);const o=D.rows.find(r=>r.m===m.id&&!r.back),s=o&&state(o),n=D.rows.filter(r=>r.m===m.id).length;
+ return`<li><div class="st" style="--c:var(--${m.scrap?'late':s||'done'})">${m.scrap?'폐기':s?name[s]:'수리 없음'}</div><div><h2>${esc(label(m))}</h2><p class="d">${[m.id,!m.k&&m.name,m.ton&&(m.ton.endsWith('mm')?m.ton:m.ton+'톤'),m.year&&m.year+'년 제작',n&&`수리 기록 ${n}건`].filter(Boolean).map(esc).join(' · ')}</p><p>제작업체: ${m.maker?`<b>${esc(m.maker)}</b>`:'<span class="chk">모름</span>'}</p>${m.sad.length?`<p class="d">안장 부품: ${esc(m.sad.join(', '))}</p>`:''}${m.check?`<p class="chk">${esc(m.check)}</p>`:''}${ph.length?`<div class="ph">${ph.map((p,i)=>`<button data-p="${i}" data-id="${esc(m.id)}" aria-label="사진 ${i+1} 크게 보기"><img data-ph="${esc(p.id)}" src="${small.get(p.id)||NOPIC}" alt=""></button>`).join('')}</div>`:''}${more(m)}</div><div class="act"><button data-a="photo" data-id="${esc(m.id)}"${ph.length>=MAX?' disabled':''}>사진 붙이기 ${ph.length}/${MAX}</button><button data-a="mold" data-id="${esc(m.id)}">고치기</button></div></li>`}
+function draw(){const M=view==='molds',o=S.map(s=>s[0]),q=$('q').value.trim(),live=D.molds.filter(m=>!m.scrap&&here(m)),K={c:'카바',e:'기타'}[kind]||'전조',rs=mine();for(const[i,on]of[['kj',!kind],['kc',kind==='c'],['ke',kind==='e']])on?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
+ $('vr').removeAttribute('aria-current');$('vm').removeAttribute('aria-current');$(M?'vm':'vr').setAttribute('aria-current','page');
+ $('h1').textContent=M?`${K} 금형 ${live.length}개`:`${K} 금형 수리`;$('add').textContent=M?'금형 추가하기':'수리할 금형 적기';$('q').placeholder=M?kind?'이름, 관리번호, 제작업체 찾기':'종류, 관리번호, 제작업체 찾기':'금형, 고장 내용, 업체 찾기';$('tabs').hidden=M;
+ const g=gone(),no=TYPES.filter(t=>{const k=live.filter(m=>m.makes.includes(t));return k.length&&k.every(m=>g.has(m.id))}),lost=TYPES.filter(t=>!live.some(m=>m.makes.includes(t)));
+ $('stop').hidden=M||kind||!no.length;$('stop').textContent=`금형이 수리 나가서 지금 못 만드는 종류: ${no.join(', ')}`;
+ $('lost').hidden=!M||kind||!lost.length;$('lost').textContent=`금형 확인 필요: ${lost.join(', ')}. 어느 금형으로 만드는지 알게 되면 그 금형의 '고치기'에서 '만드는 종류'에 적으세요.`;
+ $('all').hidden=!q&&(M||!tab);let v;
+ if(M){v=D.molds.filter(m=>here(m)&&hit([m.id,m.name,m.maker,m.check,...m.makes,...m.sad])).sort((a,b)=>!!a.scrap-!!b.scrap||!!b.check-!!a.check||a.id.localeCompare(b.id));$('list').innerHTML=v.map(mrow).join('');pics()}
+ else{$('tabs').innerHTML=S.map(([s,n])=>`<button data-t="${s}" aria-pressed="${tab===s}"><b>${rs.filter(r=>state(r)===s).length}</b>${n}</button>`).join('');
+  const key=r=>({late:r.plan,plan:r.plan,need:r.got,out:r.due||'9',done:''})[state(r)];
+  v=rs.filter(r=>{const m=mold(r.m);return(!tab||state(r)===tab)&&hit([m.id,m.name,m.maker,...m.makes,r.part,r.why,r.shop,r.memo])}).sort((a,b)=>o.indexOf(state(a))-o.indexOf(state(b))||key(a).localeCompare(key(b))||b.back.localeCompare(a.back));$('list').innerHTML=v.map(row).join('')}
+ $('none').hidden=!!v.length;$('none').textContent=q?'찾는 것이 없습니다.':tab?`'${name[tab]}' 금형이 없습니다.`:'적힌 금형이 없습니다. 위의 단추로 적어 보세요.'}
+const T={add:'수리할 금형 적기',plan:'나갈 날 정하기',out:'수리 나감',back:'수리 돌아옴',edit:'고치기',mold:'금형 고치기',newmold:'금형 추가하기',info:'자세한 내용 고치기'};
+const parts=keep=>{const m=mold($('m').value);$('part').innerHTML=[...new Set([BODY,...m.sad,keep].filter(Boolean))].map(p=>`<option>${esc(p)}</option>`).join('');if(keep)$('part').value=keep},hint=()=>$('imp').textContent=['add','edit','out'].includes(mode)&&!$('back').value?tell($('m').value,$('part').value,false):'';
+function ask(m,id,vals){mode=m;cur=id;const isM=m.includes('mold'),r=isM?{}:D.rows.find(r=>r.id===id)||{},x=isM&&id?mold(id):{makes:[],sad:[]};
+ $('m').innerHTML='<option value="">금형을 고르세요</option>'+D.molds.filter(k=>here(k)&&(!k.scrap||k.id===r.m)).map(k=>`<option value="${esc(k.id)}">${esc(label(k))} (${esc(k.id)})</option>`).join('');$('shops').innerHTML=[...new Set(D.rows.map(r=>r.shop).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
+ $('makers').innerHTML=[...new Set(D.molds.map(m=>m.maker).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');$('m').value=vals?.m??r.m??'';parts(vals?.part??r.part);F.slice(2).forEach(k=>$(k).value=vals?.[k]??r[k]??'');if(!vals){if(m==='out')$('out').value=day();if(m==='back')$('back').value=day()}
+ const mv={mid:x.id,mname:x.name,mmaker:x.maker,mmakes:x.makes.join(', '),msad:x.sad.join(', '),mcheck:x.check};G.forEach(k=>$(k).value=vals?.[k]??mv[k]??'');$('mid').readOnly=m==='mold';$('mscrap').checked=vals?vals.mscrap:!!x.scrap;const im=m==='info'?mold(id):{},iv=[...Array.from({length:8},(_,i)=>info(im)[i]),im.ton];N.forEach((k,i)=>$(k).value=vals?.[k]??iv[i]??'');
+ document.querySelectorAll('[data-m]').forEach(l=>l.hidden=!l.dataset.m.split(' ').includes(m)||!!kind&&l.classList.contains('jo'));
+ $('dt').textContent=T[m]+(id&&['plan','out','back'].includes(m)?` · ${label(mold(r.m))}`:m==='info'?` · ${label(mold(id))}`:'');$('del').hidden=m!=='edit';$('err').textContent='';hint();$('dlg').showModal()}
+$('m').onchange=()=>{parts();hint()};$('part').onchange=hint;
+$('f').onsubmit=async e=>{e.preventDefault();if(!ready())return;const go=$('f').querySelector('.go'),bad=t=>{$('err').textContent=t;$('err').scrollIntoView({block:'center'})};
+ if(mode.includes('mold')){const id=$('mid').value.trim().toUpperCase(),makes=cut($('mmakes').value),n={id,name:$('mname').value.trim()||id,maker:$('mmaker').value.trim(),makes,sad:cut($('msad').value),check:$('mcheck').value.trim(),scrap:mode==='mold'&&$('mscrap').checked?1:0};
+  if(!id)return bad('관리번호를 적어 주세요.');if(mode==='newmold'&&D.molds.some(m=>m.id===id))return bad('이미 있는 관리번호입니다.');if(!kind&&!makes.length)return bad('만드는 종류를 하나 이상 적어 주세요.');
+  if(n.scrap&&D.rows.some(r=>r.m===id&&!r.back))return bad('수리가 끝나지 않은 기록이 있습니다. 그 기록을 먼저 정리해 주세요.');
+  if(kind)n.k=kind;if(!/^[\w.-]{1,60}$/.test(id))return bad('관리번호는 영어, 숫자, - 만 쓸 수 있습니다.');go.disabled=true;try{await change('molds',id,mode==='mold'?{...mold(cur),...n}:n,`${id} 저장했습니다.`);$('dlg').close()}catch(x){bad(why(x))}go.disabled=false;return}
+ if(mode==='info'){const a=N.map(k=>$(k).value.trim()),ton=a.pop().replace(/\s*톤$/,'');if($('i2').validity.badInput)return bad('제작일을 다시 골라 주세요.');go.disabled=true;
+  try{await change('molds',cur,{...(raw.molds.get(cur)||{id:cur}),info:a,ton,year:a[2]?+a[2].slice(0,4):''},`${label(mold(cur))} 저장했습니다.`);$('dlg').close()}catch(x){bad(why(x))}go.disabled=false;return}
+ const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()]));
+ if(!v.m)return bad('금형을 골라 주세요.');if(mode==='plan'&&!v.plan)return bad('나갈 예정일을 골라 주세요.');if(mode==='out'&&!v.out)return bad('나간 날을 골라 주세요.');if(mode==='back'&&!v.back)return bad('돌아온 날을 골라 주세요.');
+ if(v.back&&!v.out)return bad('돌아온 날을 적으려면 나간 날도 있어야 합니다.');if(v.back&&v.back<v.out)return bad('돌아온 날이 나간 날보다 빠릅니다.');if(v.due&&v.out&&v.due<v.out)return bad('돌아올 예정일이 나간 날보다 빠릅니다.');
+ const dup=!v.back&&D.rows.find(r=>r.id!==cur&&r.m===v.m&&r.part===v.part&&!r.back);if(dup)return bad(`이미 '${name[state(dup)]}'에 있습니다. 목록에서 고쳐 주세요.`);
+ const t=label(mold(v.m));if(mode==='add')v.got=day();go.disabled=true;
+ try{if(mode==='add')await change('repairs',Date.now().toString(36)+Math.random().toString(36).slice(2,5),v,`${t} 적었습니다.`);else{const o=raw.repairs.get(cur);if(!o)throw 0;await change('repairs',cur,{...o,...v},`${t} 저장했습니다.`)}$('dlg').close()}catch(x){bad(why(x))}go.disabled=false};
+$('del').onclick=async()=>{if(!ready())return;try{await change('repairs',cur,null,'기록을 지웠습니다.');$('dlg').close()}catch(x){$('err').textContent=why(x)}};
+$('x').onclick=()=>$('dlg').close();$('add').onclick=()=>ready()&&ask(view==='molds'?'newmold':'add');$('q').oninput=draw;$('all').onclick=()=>{tab='';$('q').value='';draw()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=tab===b.dataset.t?'':b.dataset.t;draw()}};
+$('list').onclick=e=>{const t=e.target.closest('[data-p]');if(t)return view1(t.dataset.id,+t.dataset.p);const b=e.target.closest('[data-a]');if(!b||!ready())return;if(b.dataset.a==='photo'){pickFor=b.dataset.id;$('pick').value='';return $('pick').click()}ask(b.dataset.a,b.dataset.id)};
+const V={'jeonjo':['',''],'jeonjo-molds':['','molds'],'cover':['c',''],'cover-molds':['c','molds'],'etc':['e',''],'etc-molds':['e','molds']},go=()=>{const[k,v]=V[location.hash.slice(1)]||V['jeonjo-molds'];if(k!==kind)tab='';kind=k;view=v;$('q').value='';draw()},to=(k,v)=>location.hash=({c:'cover',e:'etc'}[k]||'jeonjo')+(v?'-molds':'');
+$('kj').onclick=()=>to('',view);$('kc').onclick=()=>to('c',view);$('ke').onclick=()=>to('e',view);$('vr').onclick=()=>to(kind,'');$('vm').onclick=()=>to(kind,'molds');addEventListener('hashchange',go);
+$('undo').onclick=async()=>{const f=back;back=null;$('toast').hidden=true;try{await f?.()}catch(e){$('undo').hidden=true;toast(why(e))}};
+$('list').addEventListener('toggle',e=>{const d=e.target,id=d.dataset?.more;if(!id)return;d.open?wide.add(id):wide.delete(id);d.firstElementChild.textContent=d.open?'접기':'자세히 보기'},true);
+$('pick').onchange=()=>{const f=[...$('pick').files];if(f.length)attach(pickFor,f)};
+$('pp').onclick=()=>view1(at.id,at.i-1);$('pn').onclick=()=>view1(at.id,at.i+1);$('px').onclick=()=>$('pv').close();$('pv').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d)view1(at.id,at.i+d)};
+$('pd').onclick=async()=>{const p=of(at.id)[at.i];$('pv').close();try{await ask1({tool:'mold_delphoto',id:p.id})}catch(e){$('undo').hidden=true;return toast(why(e))}
+ shots=shots.filter(s=>s!==p);draw();back=async()=>{await ask1({tool:'mold_delphoto',id:p.id,undo:1});shots.push(p);shots.sort((a,b)=>a.at-b.at);draw()};$('undo').hidden=false;toast('사진을 지웠습니다.')};
+const show1=()=>{D.molds=[...raw.molds.values()];D.rows=[...raw.repairs].map(([id,r])=>({...r,id}));draw()};
+let turn=0;async function load(){const t=++turn;try{const r=await ask1({tool:'mold_get'});if(t!==turn)return;
+  for(const k of['molds','repairs'])raw[k]=new Map(r[k].map(w=>{const o=from1[k](w);ROW.set(o,w);return[w[0],o]}));
+  TYPES=r.types;shots=r.photos.map(([id,m,at])=>({id,m,at:+at})).sort((a,b)=>a.at-b.at);live=true;$('net').hidden=true;show1()}
+ catch(e){if(t!==turn)return;$('net').hidden=false;$('net').textContent=live?'새 기록을 불러오지 못했습니다. 인터넷을 확인해 주세요.':'기록을 불러오지 못했습니다. 인터넷을 확인하고 새로고침해 주세요.'}}
+const fresh=()=>{if(!document.hidden&&!$('dlg').open&&!$('pv').open)load()};addEventListener('visibilitychange',fresh);setInterval(fresh,120000);
+go();if(A)load();
+}</script></body></html>
