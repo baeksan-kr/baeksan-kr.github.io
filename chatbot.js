@@ -438,9 +438,9 @@ function game(box, el, leave) {
     const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 560 * dt));
     // 시작하고 3초는 조작법을 보여 주며 움직여 보게 한다
     if ((s.ready -= dt) > 0) { draw(); const F = "'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", o = Math.sin(now / 180) * 6, y = s.H - 80; g.textAlign = 'center'; g.fillStyle = '#0F2F54'; g.font = `700 72px ${F}`; g.fillText(Math.ceil(s.ready), s.W / 2, s.H * .32); g.font = `700 20px ${F}`; g.fillText(matchMedia('(hover:hover)').matches ? '마우스나 ← → 로 움직이세요' : '손가락으로 좌우로 움직이세요', s.W / 2, s.H * .32 + 44); g.font = `700 30px ${F}`; g.fillText('←', s.x - 62 - o, y + 56); g.fillText('→', s.x + 62 + o, y + 56); raf = requestAnimationFrame(step); return }
-    s.age += dt; const v = Math.min(620, 260 + s.age * 9); s.wait -= dt; // 갈수록 빨리, 많이 떨어진다
-    if (s.wait <= 0) { for (let k = 0; k < 1 + (s.age > 15 && Math.random() < .3) + (s.age > 35 && Math.random() < .5); k++) s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10 - k * 40, bad: s.age > 4 && Math.random() < .25 }); s.wait = Math.max(.2, .85 - s.age * .016) }
-    s.drops = s.drops.filter(d => { d.y += v * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { d.bad ? s.life-- : s.n++; return false } if (d.y > s.H) { if (!d.bad) s.life--; return false } return true });
+    s.age += dt; const v = Math.min(620, 260 + s.age * 9); s.wait -= dt; // 갈수록 빨리, 많이 떨어지고 빨간 배터리가 더 많이, 더 빨리 나온다. 초록은 놓쳐도 괜찮다
+    if (s.wait <= 0) { for (let k = 0; k < 1 + (s.age > 15 && Math.random() < .3) + (s.age > 35 && Math.random() < .5); k++) s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10 - k * 40, bad: s.age > 3 && Math.random() < Math.min(.8, .25 + s.age * .013) }); s.wait = Math.max(.2, .85 - s.age * .016) }
+    s.drops = s.drops.filter(d => { d.y += v * (d.bad ? Math.min(1.5, 1 + s.age * .012) : 1) * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { d.bad ? s.life-- : s.n++; return false } return d.y <= s.H + 20 });
     status(); draw();
     if (s.life > 0) raf = requestAnimationFrame(step); else ending(s)
   }
@@ -473,7 +473,7 @@ function game(box, el, leave) {
   const move = e => { if (st) st.x = Math.max(34, Math.min(st.W - 34, e.clientX - cv.getBoundingClientRect().left)) }; cv.onpointerdown = cv.onpointermove = move;
   const DIR = { ArrowLeft: -1, ArrowRight: 1 };
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
-  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 초록을 놓치거나 빨강을 받으면 목숨이 줄어듭니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
+  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 빨강을 받으면 목숨이 줄어듭니다. 초록은 놓쳐도 괜찮습니다.', '갈수록 빨간 배터리가 더 많이, 더 빨리 떨어집니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
 }
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
