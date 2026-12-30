@@ -26,11 +26,12 @@ function shape(D, L, M) {
   const firm = D.po.map(r => ({ date: r.d, model: r.model, code: r.code, kind: kind(r.code), qty: num(r.q), t: '확정' })).filter(r => r.kind);
   const days = new Set(firm.map(r => r.date)), plan = [];
   for (const d in D.days) for (const [model, q, x, j, k] of D.days[d]) plan.push({ date: d, model, code: j || '', kind: '전조', qty: num(q), exp: !!num(x) }, { date: d, model, code: k || '', kind: '카바', qty: num(q), exp: !!num(x) });
-  const out = { stock, firm, plan, days, years: D.years || {}, codes: D.codes || [], miss: D.miss, at: L.at || '', asof: D.asof || '' };
+  const out = { stock, firm, plan, days, years: D.years || {}, codes: D.codes || [], miss: D.miss, at: L.at || '', asof: D.asof || '', prod: D.prod || {}, old: D.forms?.PROD || {}, marks: D.at || {} };
   if (M) {
     const RF = ['id', 'm', 'part', 'why', 'got', 'plan', 'out', 'shop', 'due', 'back', 'memo'];
-    out.molds = M.molds.filter(r => r[0] && r[9] !== '지움').map(r => { const p = String(r[16] || '').split('/').map(x => x.trim()); return { id: r[0], kind: r[1] || '전조', name: r[2] || '', makes: String(r[3] || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean), ton: r[5] || '', maker: r[6] || '', year: r[7] || '', made: made(r[12], r[7]), scrap: !!r[9], shot: p.length > 1 ? num(p[0]) : 0, limit: num(p[p.length - 1]) } });
-    out.repairs = M.repairs.map(r => Object.fromEntries(RF.map((f, i) => [f, r[i] || '']))).filter(r => r.out && !r.back);
+    out.molds = M.molds.filter(r => r[0] && r[9] !== '지움').map(r => { const p = String(r[16] || '').split('/').map(x => x.trim()); return { id: r[0], kind: r[1] || '전조', name: r[2] || '', makes: String(r[3] || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean), ton: r[5] || '', maker: r[6] || '', year: r[7] || '', made: made(r[12], r[7]), scrap: !!r[9], shot: p.length > 1 ? num(p[0]) : 0, limit: num(p[p.length - 1]), sad: r[4] || '', check: r[8] || '', asset: r[10] || '', cav: r[13] || '', mat: r[14] || '', ct: r[15] || '', grade: r[17] || '' } });
+    const all = M.repairs.map(r => Object.fromEntries(RF.map((f, i) => [f, r[i] || ''])));
+    out.repairs = all.filter(r => r.out && !r.back); out.need = all.filter(r => !r.out && !r.back); out.fixed = all.filter(r => r.back); // 수리 나감 / 수리 필요와 나갈 예정 / 수리 완료
   }
   return out;
 }
@@ -45,19 +46,29 @@ function when(q, now) {
   if (wk) { const a = plus(now, 5 - (now.getDay() + 6) % 7 + ({ 지난: -7, 저번: -7, 다음: 7 }[wk[1]] || 0)), b = plus(a, 1); return mk(wk[0], a, b, `주말(${show(iso(a))}~${show(iso(b))})`) }
   const me = q.match(/(?:이번\s*달|이달)\s*말|(?<!\d\s*)월말/); if (me) { const d = new Date(y, now.getMonth() + 1, 0); return mk(me[0], d, d) }
   const ny = q.match(/새해|연말|내년(?!\s*\d)/); if (ny) { const n = ny[0] === '새해' && now.getMonth() < 6 ? y : y + 1; return ny[0] === '연말' ? mk(ny[0], new Date(y, 11, 31), new Date(y, 11, 31)) : mk(ny[0], new Date(n, 0, 1), new Date(n, 11, 31), `${n}년`) }
-  let m = q.match(/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d\-A-Za-z])(\d{1,2})\/(\d{1,2})(?!\d)/);
+  const was = /나갔|나간|갔어|했어|했나|했지|했냐|했니|만들었|만든|생산(?!\s*(?:계획|예정|할|해야))/.test(q), Y = x => x ? +x : y, mon = (yy, a, b) => [new Date(yy, a, 1), new Date(yy, b + 1, 0)];
+  let m = q.match(/(?:(20\d\d)\s*년\s*)?(지난|저번|이번|다음)?\s*([1-4]?)\s*(?:\/\s*4\s*)?분기/);
+  if (m && (m[2] || m[3])) { const k = m[3] ? m[3] - 1 : Math.floor(now.getMonth() / 3) + ({ 지난: -1, 저번: -1, 다음: 1 }[m[2]] || 0), [a, b] = mon(Y(m[1]), k * 3, k * 3 + 2); return mk(m[0], a, b, `${a.getFullYear()}년 ${a.getMonth() / 3 + 1}분기`) }
+  if ((m = q.match(/(?:(20\d\d)\s*년\s*)?(상|하)반기/))) { const k = m[2] === '상' ? 0 : 6; return mk(m[0], ...mon(Y(m[1]), k, k + 5), `${Y(m[1])}년 ${m[2]}반기`) }
+  if ((m = q.match(/(20\d\d)\s*년\s*(이번\s*달|같은\s*달|이맘때|요맘때)/))) return month(m[0], +m[1], now.getMonth());
+  if ((m = q.match(/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월\s*(초|중순|하순|말)(?!일)/)) && m[2] >= 1 && m[2] <= 12) { const mo = m[2] - 1, yy = m[1] ? +m[1] : near([y - 1, y, y + 1].map(x => new Date(x, mo, 15)).filter(d => !was || d <= now || d.getMonth() === now.getMonth())).getFullYear(), [a, b] = { 초: [1, 10], 중순: [11, 20], 하순: [21, 0], 말: [21, 0] }[m[3]]; return mk(m[0], new Date(yy, mo, a), b ? new Date(yy, mo, b) : new Date(yy, mo + 1, 0), `${yy === y ? '' : yy + '년 '}${mo + 1}월 ${m[3]}`) }
+  if ((m = q.match(/(최근|지난|앞으로)\s*(?:(\d{1,3})\s*(일|주|개월|달)|(일주일|보름|한\s*달|두\s*달|세\s*달))(?:\s*(?:동안|간))?/))) {
+    const k = m[4] ? { 일주일: [7], 보름: [15], 한달: [0, 1], 두달: [0, 2], 세달: [0, 3] }[m[4].replace(/\s/g, '')] : { 일: [+m[2]], 주: [m[2] * 7], 개월: [0, +m[2]], 달: [0, +m[2]] }[m[3]], s = m[1] === '앞으로' ? 1 : -1, e = new Date(y, now.getMonth() + s * (k[1] || 0), now.getDate() + s * k[0]);
+    return s > 0 ? mk(m[0], now, e, `앞으로 ${m[0].replace(/앞으로\s*/, '')}`) : mk(m[0], plus(e, 1), now, `최근 ${m[0].replace(/(최근|지난)\s*/, '')}`);
+  }
+  m = q.match(/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d\-A-Za-z])(\d{1,2})\/(\d{1,2})(?!\d)/);
   if (m) {
     const mo = +(m[2] || m[4]), da = +(m[3] || m[5]);
-    const a = (m[1] ? [+m[1]] : [y - 1, y, y + 1]).map(x => new Date(x, mo - 1, da)).filter(d => d.getMonth() === mo - 1 && d.getDate() === da);
+    const a = (m[1] ? [+m[1]] : [y - 1, y, y + 1]).map(x => new Date(x, mo - 1, da)).filter(d => d.getMonth() === mo - 1 && d.getDate() === da && (m[1] || !was || d <= now));
     return a.length ? (d => mk(m[0], d, d))(near(a)) : { bad: true };
   }
   m = q.match(/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월/);
-  if (m) { const mo = +m[2]; if (mo < 1 || mo > 12) return { bad: true }; return month(m[0], m[1] ? +m[1] : near([y - 1, y, y + 1].map(x => new Date(x, mo - 1, 15))).getFullYear(), mo - 1) }
+  if (m) { const mo = +m[2]; if (mo < 1 || mo > 12) return { bad: true }; return month(m[0], m[1] ? +m[1] : near([y - 1, y, y + 1].map(x => new Date(x, mo - 1, 15)).filter(d => !was || d <= now || (d.getFullYear() === y && mo - 1 === now.getMonth()))).getFullYear(), mo - 1) }
   for (const [re, k] of [[/그저께|그제/, -2], [/어제/, -1], [/내일\s*모레|모레/, 2], [/내일/, 1], [/오늘/, 0]]) if ((m = q.match(re))) return mk(m[0], plus(now, k), plus(now, k));
   // 요일: 주를 안 적으면 다가오는 그 요일, 지난 일을 물으면 지나간 그 요일
   if ((m = q.match(/(?:(지지난|지난|저번|이번|다다음|다음)\s*(주)?\s*)?([월화수목금토일])요일/))) {
     const i = '월화수목금토일'.indexOf(m[3]), t = (now.getDay() + 6) % 7, old = /지난|저번/.test(m[1] || '');
-    const k = m[2] || /다음/.test(m[1] || '') ? i - t + (m[1] === '지지난' ? -14 : old ? -7 : { 다음: 7, 다다음: 14 }[m[1]] || 0) : old || (!m[1] && /나갔|갔어|했어|였/.test(q)) ? -((t - i + 7) % 7 || (old ? 7 : 0)) : (i - t + 7) % 7;
+    const k = m[2] || /다음/.test(m[1] || '') ? i - t + (m[1] === '지지난' ? -14 : old ? -7 : { 다음: 7, 다다음: 14 }[m[1]] || 0) : old || (!m[1] && (was || /였/.test(q))) ? -((t - i + 7) % 7 || (old ? 7 : 0)) : (i - t + 7) % 7;
     return mk(m[0], plus(now, k), plus(now, k));
   }
   if ((m = q.match(/(\d{1,2})\s*일\s*(뒤|후|전)/))) { const k = m[2] === '전' ? -m[1] : +m[1]; return mk(m[0], plus(now, k), plus(now, k)) }
@@ -121,28 +132,121 @@ const group = (a, k) => { const m = new Map; for (const r of a) m.set(k(r), [...
 const pair = a => { const j = sum(a.filter(r => r.kind === '전조')), k = sum(a.filter(r => r.kind === '카바')); return !k ? c(j) : !j ? c(k) : j === k ? `각 ${c(j)}` : `전조 ${c(j)}, 카바 ${c(k)}` };
 const WRITE = /(변경해|수정해|등록해|취소해|폐기해|체크해|올려|보내|고쳐|바꿔|더해|빼|입력해|추가해|지워|저장해|적어)\s*(줘|주|라|놔)/;
 // 같은 뜻으로 쓰는 말을 한 가지로 맞춘다
-const SAME = [[/(^|[^\d])(2\d)년(?!\s*(?:넘|이상|지난|지났|된|동안|전(?!조)|치))/g, '$120$2년'], [/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
+const SAME = [[/(^|[^\d])(2\d)년(?!\s*(?:넘|이상|지난|지났|된|동안|전(?!조)|치))/g, '$120$2년'], [/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/생산\s*일정/g, '생산 계획'], [/언제\s*생산\S*|생산(?:은|을)?\s*언제\s*\S*/g, '생산 계획'], [/품번|제품\s*번호/g, '코드'], [/우선\s*순위/g, '뭐부터 만들어야'], [/인기\s*(?:많은|있는)/g, '제일 많이 나가는'], [/재질/g, '원자재'], [/캐비티/g, 'cavity'], [/(?:싸|사)이클\s*타임/g, 'CT'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
 const canon = q => SAME.reduce((s, [a, b]) => s.replace(a, b), q);
 const MOLDID = /[A-Z]{3}\s*\d{5}/i, OUT = /나가면|나가도|가면|가도|보내면|맡기면|빠지면|없으면|고장\s*나면/, needMold = q => (OUT.test(q) && /\d\D+\d/.test(q) && /문제|괜찮|지장|돼|되나/.test(q)) || MOLDID.test(q) || moldWord(q);
 const moldWord = q => /금형|몰드|고치러|정비|수선|오래된|낡은|수리|고장|타발|shot|샷|톤수|못\s*만[드들]/i.test(q);
+
+// ---------- 생산량: 인트라넷 생산량 탭과 같은 자료. 월 합계는 D.years(전조), 형명별과 날짜별은 조립계획 기록에서 더한다 ----------
+const isMade = q => (/생산/.test(q) && !/수출|내수|언제\s*(?:부터\s*)?생산|생산(?:은|을)?\s*언제|생산\s*(?:해야|할|날짜|일(?!\s*(?:평균|별))|QR|계획|예정|순서|못|가능|해\s*야)|부터\s*생산/i.test(q)) || (/(?:몇\s*개|얼마나?|많이|수량|총|모두|합계).*(?:만들었|만든|찍었|찍어\s*냈|뽑았)|(?:만들었|만든|찍은|뽑은)\s*(?:개수|수량|양|전조\s*(?:몇|수량))/.test(q) && !/금형/.test(q));
+function output(q, D, now, { w, w2, it, name, mine, kind, r }) {
+  const today = iso(now), y = now.getFullYear(), src = '생산량 탭의 전조 수량. 조립계획서의 계획 수량이라 실제로 만든 개수와 다를 수 있습니다', nm = name ? name + ' ' : '', rowsOf = (a, b) => D.plan.filter(x => x.kind === '전조' && x.date >= a && x.date <= b && mine(x));
+  const first = D.plan.reduce((m, x) => x.date < m ? x.date : m, '9999'), last = D.plan.reduce((m, x) => x.date > m ? x.date : m, ''), since = first < '9999' ? `${first.slice(0, 4)}년 ${show(first)}` : '';
+  const years = Object.keys(D.years).filter(k => D.years[k].some(num)).sort(), P = (yy, a, b, label) => ({ from: iso(new Date(yy, a, 1)), to: iso(new Date(yy, b + 1, 0)), label }), Yr = k => P(+k, 0, 11, `${k}년`);
+  // 어느 기간의 수량. 달이 통째로 들어가고 형명을 안 물었으면 월 합계를, 아니면 날짜별 기록을 더한다. 자료가 없는 기간은 null
+  const total = p => {
+    const a = new Date(p.from + 'T00:00'), b = new Date(p.to + 'T00:00'), whole = a.getDate() === 1 && plus(b, 1).getDate() === 1;
+    if (!it && whole) { let v = 0, ok = false; for (let d = a; d <= b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) { const yr = D.years[d.getFullYear()], k = `${iso(d).slice(0, 7)}`, x = yr ? num(yr[d.getMonth()]) : sum(rowsOf(k + '-01', k + '-31')); if (x) ok = true; v += x } return ok ? v : null }
+    const x = rowsOf(p.from, p.to); return x.length ? sum(x) : p.to < first || p.from > last ? null : 0;
+  };
+  const later = p => p.to > today ? sum(rowsOf(today < p.from ? p.from : iso(plus(now, 1)), p.to)) : 0;
+  const none = p => ({ text: `${p.label} ${nm}생산량 자료가 없습니다.`, body: it ? since && `형명별 생산량은 ${since}부터 있습니다.` : years.length ? `생산량은 ${years[0]}년부터 있습니다.` : '', src });
+  const pct = (a, b) => b ? ` (${a >= b ? '+' : '-'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : '', more = (a, b) => a === b ? '같습니다' : `${c(Math.abs(a - b))} ${a > b ? '많습니다' : '적습니다'}${pct(a, b)}`;
+  const note = kind === '카바' ? '생산량 탭에는 전조 수량만 있습니다. 카바 수량은 "이번 달 카바 발주"처럼 물어보세요.' : it && w && w.from < iso(plus(new Date(first + 'T00:00'), -7)) && w.to >= first ? `형명별 생산량은 ${since}부터 있어서 그 뒤만 더했습니다.` : '';
+  const months = k => Array.from({ length: 12 }, (_, i) => P(+k, i, i, `${i + 1}월`)), yearOf = w ? w.from.slice(0, 4) : String(y), plan = p => p.from > today ? ' (계획)' : '';
+  if (/불량|목표|달성|효율|가동|시간당|인당|금액/.test(q)) return { text: '생산량 탭에는 전조 수량만 있습니다. 그 자료는 챗봇에 없습니다.', asks: [['올해 생산량', '올해 생산량'], ['월별 생산량', '올해 월별 생산량'], ['연도별 생산량', '연도별 생산량']], ok: true };
+  // 견주기: 두 기간을 적으면 그 둘을, 하나만 적으면 한 해 앞의 같은 기간(달은 '지난달보다'도)과 견준다
+  if (/보다|대비|비교|차이|늘었|줄었|늘어|줄어|증가|감소|증감|성장/.test(q)) {
+    const shift = p => { const f = s => iso(new Date(+s.slice(0, 4) - 1, +s.slice(5, 7) - 1, s.slice(8) === '31' || s === iso(new Date(+s.slice(0, 4), +s.slice(5, 7), 0)) ? 1 : +s.slice(8))), a = f(p.from), e = new Date(+p.to.slice(0, 4) - 1, +p.to.slice(5, 7), 0), whole = plus(new Date(p.to + 'T00:00'), 1).getDate() === 1; return { from: a, to: whole ? iso(e) : f(p.to), label: /^\d{4}년/.test(p.label) ? p.label.replace(/^\d{4}/, a.slice(0, 4)) : `${a.slice(0, 4)}년 ${p.label}` } };
+    let a = w, b = w2;
+    const full = p => /-01-01$/.test(p.from) && /-12-31$/.test(p.to); if (a && b && full(a) !== full(b)) { const [m, yy] = full(a) ? [b, a] : [a, b]; a = m; b = yy.from < m.from ? { ...shift(m) } : null } // '이번 달 생산량 작년보다'는 작년의 같은 달과 견준다
+    if (!a) a = Yr(y); if (!b) {
+      const prev = /보다|대비/.test(q) && w && w.to < today && !/이번|올해/.test(q);
+      if (prev) { b = a; a = /-01-01$/.test(b.from) && /-12-31$/.test(b.to) ? Yr(y) : /주/.test(b.label) ? when('이번 주', now) : P(y, now.getMonth(), now.getMonth(), `${now.getMonth() + 1}월`) }
+      else b = /지난\s*달|전월|전달/.test(q) ? P(new Date(y, now.getMonth() - 1).getFullYear(), new Date(y, now.getMonth() - 1).getMonth(), new Date(y, now.getMonth() - 1).getMonth(), `${new Date(y, now.getMonth() - 1).getMonth() + 1}월`) : shift(a);
+    }
+    if (a.from < b.from) [a, b] = [b, a];
+    const A = total(a), B = total(b); if (A === null || B === null) return none(A === null ? a : b);
+    const cur = !it && a.label === `${y}년` && b.label === `${y - 1}년` && now.getMonth() < 11, k = now.getMonth(), A1 = cur && total(P(y, 0, k, '')), B1 = cur && total(P(y - 1, 0, k, ''));
+    const span = k ? `1월부터 ${k + 1}월까지` : '1월만', by = cur && A1 !== null && B1 !== null; // 올해가 덜 지났으면 같은 달까지만 견준 것을 먼저 말한다
+    return { text: by ? `${span} 견주면 생산량은 ${b.label}보다 ${a.label}에 ${more(A1, B1)}.` : `${nm}생산량은 ${b.label}보다 ${a.label}에 ${more(A, B)}.`, body: by ? `${span} ${b.label} ${c(B1)}, ${a.label} ${c(A1)}입니다. 아래는 한 해 전체입니다.` : '', rows: [[b.label, c(B)], [a.label, c(A)]], note: later(a) ? `${a.label}에는 오늘 뒤 계획 ${c(later(a))}도 들어 있습니다.` : note, src };
+  }
+  // 달이나 해의 순위
+  const rank = /제일|가장|최고|최대|최저|최소|역대|많은|적은|높은|낮은/.test(q), few = /적|최저|최소|낮/.test(q), out = (l, what, where) => { l = l.filter(x => x[1]).sort((a, b) => few ? a[1] - b[1] : b[1] - a[1]); return { text: `${where}${nm}생산량이 제일 ${few ? '적은' : '많은'} ${what}은 ${l[0][0]}이고, ${c(l[0][1])}입니다.`.replace('해은', '해는'), ...cut(l.map(([a, v]) => [a, c(v)]), what === '달' ? '달' : what === '날' ? '일' : '해'), note, src } };
+  if (rank && /(?:많은|적은|높은|낮은|최고|최저|최대|최소|많이\s*\S*|적게\s*\S*)\s*(?:해|연도|년도|년)(?!\d)|(?:어느|무슨|몇)\s*(?:해|연도|년)/.test(q) && years.length) return out(years.map(k => [`${k}년`, total(Yr(k)) || 0]), '해', '');
+  if (rank && /달|월/.test(w ? r.replace(/월요일/g, '') : q)) {
+    const ys = w && !/역대/.test(q) ? [yearOf] : /역대|지금까지|전체/.test(q) ? years : [String(y)], l = ys.flatMap(k => months(k).filter(p => p.from <= today).map(p => [ys.length > 1 ? `${k}년 ${p.label}` : p.label, total(p) || 0])); if (!l.some(x => x[1])) return none(Yr(yearOf));
+    return out(l, '달', ys.length > 1 ? '지금까지 ' : `${ys[0]}년에 `);
+  }
+  if (rank && /날|요일/.test(r)) { const p = w || Yr(y), l = group(rowsOf(p.from, p.to), x => x.date).map(([d, x]) => [show(d), sum(x)]); return l.length ? out(l, '날', `${p.label}에 `) : none(p) }
+  // 형명별
+  if (((rank && !/역대/.test(q)) || /형명|모델|제품|종류|품목|기종|순위|순서|많이|적게|뭐|무엇|어떤\s*거/.test(q)) && !/월별|달별|연도별/.test(q) && !(it && !rank)) {
+    const p = w || Yr(y), l = group(rowsOf(p.from, p.to), x => x.model).map(([m, x]) => [m, sum(x)]).sort((a, b) => few || /적게/.test(q) ? a[1] - b[1] : b[1] - a[1]); if (!l.length) return { ...none(p), body: since && `형명별 생산량은 ${since}부터 있습니다.` };
+    return { text: `${p.label}에 ${nm}생산량이 제일 ${few || /적게/.test(q) ? '적은' : '많은'} 형명은 ${l[0][0]}이고, ${c(l[0][1])}입니다.`, ...cut(l.map(([m, v]) => [m, c(v)])), note: p.from < first ? `형명별 생산량은 ${since}부터 있습니다.` : later(p) ? `오늘 뒤 계획 ${c(later(p))}도 들어 있습니다.` : '', src };
+  }
+  if (/평균/.test(q)) {
+    const p = w || Yr(y);
+    if (/하루|일\s*평균|일평균|날/.test(q)) { const e = p.to > today ? today : p.to, x = rowsOf(p.from, e), n = uniq(x.map(z => z.date)).length; return n ? { text: `${p.label}에 ${nm}하루 평균 생산량은 ${c(Math.round(sum(x) / n))}입니다.`, body: `계획이 있는 날 ${n}일, 모두 ${c(sum(x))}입니다.`, note: p.from < first ? `날짜별 자료는 ${since}부터 있습니다.` : '', src } : none(p) }
+    if (/해|년\s*평균|연평균|연간/.test(w ? r : q) && !w && years.length) { const l = years.filter(k => +k < y).map(k => total(Yr(k))); return l.length ? { text: `${years[0]}년부터 ${y - 1}년까지 한 해 평균 생산량은 ${c(Math.round(l.reduce((a, b) => a + b, 0) / l.length))}입니다.`, src } : none(Yr(y - 1)) }
+    const l = []; for (let d = new Date(p.from + 'T00:00'); iso(d) <= p.to && iso(d) <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) { const v = total(P(d.getFullYear(), d.getMonth(), d.getMonth(), '')); if (v) l.push(v) }
+    return l.length ? { text: `${p.label} ${nm}한 달 평균 생산량은 ${c(Math.round(l.reduce((a, b) => a + b, 0) / l.length))}입니다.`, body: `${l.length}달을 더해 나눈 값입니다.`, note, src } : none(p);
+  }
+  const byYear = /연도별|년도별|해마다|매년|연간\s*추이|년별|해별/.test(q) || (!w && /전체|지금까지|역대|여태|누적/.test(q)) || (w && !w.day && w.from.slice(0, 4) !== w.to.slice(0, 4) && w.to < '9999' && !it && w.from.slice(0, 7) < iso(plus(new Date(w.to + 'T00:00'), -70)).slice(0, 7));
+  if (byYear && !it) { const ks = years.filter(k => !w || (k >= w.from.slice(0, 4) && k <= w.to.slice(0, 4)) || /별|마다|매년/.test(q)), l = ks.map(k => [k, w && w.from.slice(0, 4) !== w.to.slice(0, 4) ? total({ from: w.from > `${k}-01-01` ? w.from : `${k}-01-01`, to: w.to < `${k}-12-31` ? w.to : `${k}-12-31` }) || 0 : total(Yr(k)) || 0]); if (!l.length) return none(w || Yr(y)); return { text: `연도별 생산량입니다. 모두 더하면 ${c(l.reduce((a, x) => a + x[1], 0))}입니다.`, rows: l.map(([k, v]) => [`${k}년`, c(v)]), note, src } }
+  let p = w || Yr(y); if (/^\d+월/.test(p.label)) p = { ...p, label: `${p.from.slice(0, 4)}년 ${p.label}` }; if (p.to === '9999-12-31') p = { ...p, to: last > today ? last : today };
+  const v = total(p); if (v === null) return none(p);
+  const lt = later(p), a = p.from.slice(0, 7), b = p.to.slice(0, 7), l = a !== b && a.slice(0, 4) === b.slice(0, 4) ? months(a.slice(0, 4)).filter(m => m.from.slice(0, 7) >= a && m.from.slice(0, 7) <= b).map(m => [m.label + plan(m), total({ ...m, from: m.from < p.from ? p.from : m.from, to: m.to > p.to ? p.to : m.to })]).filter(x => x[1]) : group(rowsOf(p.from, p.to), x => x.model).map(([m, x]) => [m, sum(x)]).sort((x, z) => z[1] - x[1]).map(x => x);
+  return { text: `${p.label} ${nm}생산량은 ${c(v)}입니다.`, body: lt ? p.from > today ? '아직 안 지난 계획입니다.' + (p.to > last ? ` 계획은 ${show(last)}까지만 있습니다.` : '') : `이 가운데 오늘 뒤 계획은 ${c(lt)}입니다.${p.to > iso(plus(new Date(last + 'T00:00'), 7)) ? ` 계획은 ${show(last)}까지만 있습니다.` : ''}` : '', ...(a !== b ? { rows: l.map(([m, x]) => [m, c(x)]) } : it && l.length < 2 ? {} : cut(l.map(([m, x]) => [m, c(x)]))), note: note || (a === b && !l.length ? `형명별 생산량은 ${since}부터 있습니다.` : ''), src };
+}
+
+// ---------- 말뜻과 쓰는 법: 인트라넷의 '사용법' 단추에 적힌 내용과 같다 ----------
+const WHAT = [[/전조/, '전조는 지게차 배터리의 케이스입니다.'], [/카바/, '카바는 지게차 배터리의 커버입니다.'], [/안장/, '안장은 같은 형명의 전조를 나누는 크기(mm)입니다. F280(안장25)처럼 형명 뒤에 적습니다.'], [/남은\s*수량/, '남은수량은 총수량에서 나가는 수량을 뺀 것입니다.'], [/나가는\s*수량/, '나가는 수량은 확정 발주서로 나갈 개수입니다.'], [/총\s*수량/, '총수량은 지금 있는 개수입니다.'], [/부족/, `남은수량이 ${LOW}개보다 적으면 부족으로 봅니다.`], [/(기준\s*)?타발수|shot\s*수?|샷\s*수?/i, 'Shot 수는 금형으로 지금까지 찍은 횟수입니다. 기준 타발수를 넘으면 빨간 글씨로 나옵니다.'], [/확정\s*(발주서?)?/, '확정 발주서는 실제로 받은 발주서입니다. 전조 재고의 나가는 수량에 들어갑니다.'], [/임시\s*(발주서?)?/, '임시 발주서는 조립계획서로 미리 뽑은 것입니다. 재고에서는 빠지지 않고, 확정이 오면 확정이 우선입니다.'], [/조립\s*계획서?/, '조립계획서는 어느 날 어떤 형명을 몇 개 만들지 적어 메일로 오는 계획입니다. 임시 발주서와 생산량이 여기서 나옵니다.'], [/생산량/, '생산량은 조립계획서의 계획 수량입니다. 실제로 만든 개수와 다를 수 있습니다.'], [/gifu|기후/i, 'GIFU는 일본으로 나가는 물량입니다.'], [/둘\s*다|묶(인|음)\s*금형/, '480-513 + 280-513처럼 묶인 금형은 하나로 두 종류를 같이 만드는 금형입니다.']];
+const HOW = [
+  [/qr|라벨/i, '생산QR과 라벨은 생산QR 탭에서 만들고 인쇄합니다. 생산QR의 자료는 챗봇에 없습니다.'],
+  [/생산\s*날짜/, '발주서 표의 생산날짜 칸을 눌러 적습니다. 다 적었으면 꼭 SEND 보내기를 누르세요.', '아직 안 보낸 날짜는 노란 칸으로 나옵니다.'],
+  [/준비|체크/, '발주서에서 날짜를 고르고 준비 완료를 누릅니다. 전조는 전조 탭에서, 카바는 카바 탭에서 따로 누릅니다.', '다시 누르면 지울 수 있습니다.'],
+  [/인쇄|출력|프린트|pdf|엑셀|다운/i, '발주서 화면에서 PDF나 엑셀을 누르면 파일로 받습니다.'],
+  [/새로\s*고침|새로\s*불러|예전\s*(거|것|숫자)|안\s*맞|안\s*바뀌|틀려|다른데/, '맨 아래 새로 불러오기를 누르세요. 직접 세어 본 것과 다르면 전조 재고에서 형명을 누르고 총수량 고치기에 실제 센 개수를 적습니다.'],
+  [/발주.*(고치|수정|바꾸|변경)/, '확정 발주서 아래쪽 발주 수량 고치기에서 형명을 누릅니다.', '전조와 카바가 같이 바뀌고, 전조 재고의 나가는 수량도 같이 바뀝니다.'],
+  [/더하|입고|들어오|들어왔/, '전조 재고에서 형명을 누르고 수량 더하기에 늘어난 개수를 적습니다.'],
+  [/금형.*(추가|넣)/, '금형 정보 탭에서 금형 추가하기를 누릅니다.'],
+  [/수리/, '금형 정보 탭의 수리 기록에서 "수리할 금형 적기"를 누릅니다. 나갈 때는 "수리 나감", 돌아오면 "돌아옴"을 누릅니다.'],
+  [/(재고|수량).*(고치|고쳐|수정|바꾸|바꿔|변경|적|넣)/, '전조 재고에서 형명을 누릅니다. 만든 전조가 들어오면 수량 더하기에, 직접 세어 보니 다르면 총수량 고치기에 적습니다.', '고치면 구글시트 재고판도 바로 바뀝니다.'],
+  [/금형|타발|shot/i, '금형 정보 탭에서 봅니다. 자세히 보기를 누르면 Shot 수와 기준 타발수도 나옵니다.'],
+  [/코드/, '코드 찾기 탭에서 형명, 코드, 전조 이름, 높이로 찾습니다. 챗봇에 "VCF280 코드"라고 물어도 됩니다.'],
+  [/일정|조립\s*계획|생산\s*계획/, '생산 일정 탭에서 달력의 날짜를 누르면 그날 만들 형명과 수량이 나옵니다.'],
+  [/생산량/, '생산량 탭에서 월별 그래프와 표, 연도별 차이를 봅니다.'],
+  [/발주/, '발주서 탭에서 날짜를 고르고 전조나 카바를 누릅니다.'],
+  [/재고|부족|찾/, '전조 재고 탭의 찾기 칸에 280처럼 숫자만 쳐도 나옵니다. 부족을 누르면 부족한 것만 나옵니다.'],
+];
+// 준비 완료 체크: 전조와 카바를 따로 적는다. 예전의 한꺼번에 적은 체크가 더 나중이면 그것을 쓴다(발주서 화면과 같은 방법)
+const checked = (D, d, kind, plan) => { const code = { 전조: ['MDV99997', 'MDV99995'], 카바: ['MDV99996', 'MDV99994'] }[kind][+!!plan], was = plan ? 'MDV99998' : 'MDV99999', v = x => D.prod[d]?.[x.replace('MDV9', 'MCV0')], t = x => D.marks[d + x] || ''; return v(v(code) === undefined || (v(was) !== undefined && t(was) > t(code)) ? was : code) === '1/1' };
+// 적힌 생산날짜: 그 출고일이나 그보다 앞선 가장 가까운 출고일에 적힌 값(발주서 화면과 같은 방법)
+const stamped = (D, code, d) => { for (const src of [D.prod, D.old]) { const k = Object.keys(src).filter(x => x <= d && src[x]?.[code]).sort().pop(); if (k) return src[k][code] } return '' };
 
 function reply(q, D, now, ctx) {
   q = q.replace(/(?:지지난|저저번|전전)\s*주/g, '지지난 주').replace(/담\s*주|차주/g, '다음 주').replace(/금주/g, '이번 주').replace(/담\s*달|내달/g, '다음 달').replace(/금월/g, '이번 달');
   const today = iso(now), src = `전조 재고판, ${D.at || today} 기준`, msrc = '금형 정보', osrc = '확정 발주서와 임시 발주서';
   if (WRITE.test(q)) return { text: '챗봇은 보여 주기만 하고 숫자는 고치지 않습니다. 고칠 때는 전조 재고나 발주서 화면에서 해 주세요.' };
-  q = canon(q);
+  q = canon(q.replace(/재작년/g, `${now.getFullYear() - 2}년`).replace(/작년|지난\s*해|전년(?:도)?/g, `${now.getFullYear() - 1}년`).replace(/올해|금년|올\s*한\s*해/g, `${now.getFullYear()}년`).replace(/내년/g, `${now.getFullYear() + 1}년`).replace(/(20\d\d)\s*년도/g, '$1년'));
   const HELP = { help: true };
-  if (/안녕|반가|고마|감사|수고|누구(야|니|세요|냐)|이름이?\s*뭐|뭐\s*할\s*수|뭘\s*할\s*수|도와|사용법|어떻게\s*(써|쓰|물어)|도움말/.test(q) && !/금형|재고|발주/.test(q)) return { text: `${/고마|감사|수고/.test(q) ? '도움이 됐다니 다행입니다.' : '저는 백산산업 챗봇입니다.'} 재고, 발주서, 조립계획, 금형을 물어보세요.`, ...HELP, ok: true };
-  if (/오늘.*(며칠|몇\s*일|무슨\s*요일|날짜)/.test(q)) return { text: `오늘은 ${show(today)}입니다.` };
+  if (/안녕|반가|고마|감사|수고|누구(야|니|세요|냐)|이름이?\s*뭐|뭐\s*할\s*수|뭘\s*할\s*수|도와|사용법|어떻게\s*(써|쓰|물어)|도움말/.test(q) && !/금형|재고|발주/.test(q)) return { text: `${/고마|감사|수고/.test(q) ? '도움이 됐다니 다행입니다.' : '저는 백산산업 챗봇입니다.'} 재고, 발주서, 조립계획, 생산량, 금형을 물어보세요.`, ...HELP, ok: true };
+  if (/오늘.*(며칠|몇\s*일|무슨\s*요일|날짜)/.test(q) && !/생산/.test(q)) return { text: `오늘은 ${show(today)}입니다.` };
   if (/아이디|비밀번호|비번|패스워드|암호|계정|로그인|열쇠/.test(q)) return { text: '아이디와 비밀번호는 챗봇이 알려 드릴 수 없습니다.', ok: true };
-  if (/불량|거래처|고객|업체\s*전화|전화번호|연락처|주소|월급|급여|매출|단가|가격|원가|원료|직원|날씨|생산\s*(실적|량)/.test(q)) return { text: '그 자료는 챗봇에 없습니다. 챗봇은 전조 재고, 발주서, 조립계획, 금형만 압니다.', ...HELP };
-  if (/바뀐|변경된|달라진|취소된|추가된/.test(q)) return { text: '무엇이 바뀌었는지는 챗봇이 알 수 없습니다. 지금 자료만 보여 줍니다.', ...HELP };
+  if (/불량|거래처|고객|업체\s*전화|전화번호|연락처|주소|월급|급여|매출|단가|가격|원가|원료|직원\s*(?:수|몇|이름|명단)|날씨|이익|매입|견적|세금|휴가|식단|점심|뉴스/.test(q)) return { text: '그 자료는 챗봇에 없습니다. 챗봇은 전조 재고, 발주서, 조립계획, 생산량, 금형만 압니다.', ...HELP };
+  const how = /어떻게\s*(?!돼|되|계산)|방법|하는\s*법|[는은]\s*법|어디(서|에서|에)?\s*(봐|보|있|찾|적|눌|들어가|해|하)|새로\s*고침|안\s*맞아|안\s*맞는|예전\s*(거|것)/.test(q) && !/수리.*(보냈|갔|나갔|간)|금형\s*(이\s*)?(지금\s*)?어디\s*(있|에)(?!.*정보)|\d{3}/.test(q);
+  if (how) { const h = HOW.find(x => x[0].test(q)); if (h) return { text: h[1], body: h[2] || '', src: '인트라넷 사용법' } }
+  { const m = q.trim().match(/^(.{2,12}?)\s*(?:이|가|은|는|란|이란)?\s*(?:뭐야|뭐예요|뭐에요|뭔데|뭐지|뭐임|뭔가요|무엇|무슨\s*(?:뜻|말)|뜻|의미|어떻게\s*계산|기준)/), x = m && WHAT.find(([re]) => (m[1].trim().match(re) || [])[0] === m[1].trim()) || (/몇\s*개\s*(부터|이하|미만).*부족|부족\s*기준/.test(q) && WHAT.find(x => x[1].includes('부족으로'))); if (x) return { text: x[1], src: '인트라넷 사용법' } }
+  if (/(언제|몇\s*시|어느)\s*(자료|기준|숫자|업데이트|갱신)|(자료|숫자|재고|이거|이게|정보)\s*(는|가|이)?\s*(언제\s*(거|것|기준|업데이트|갱신|자)|최신이)/.test(q)) return { text: `지금 보이는 재고와 발주서는 ${D.at || today} 기준입니다. 화면은 5분마다 새로 불러옵니다.`, body: D.asof ? `조립계획서는 ${show(D.asof)}에 배포된 것입니다.` : '', src: '더 새로 보려면 맨 아래 새로 불러오기를 누르세요' };
+  if (/바뀐|바뀌었|바꼈|바뀜|변경된|변경됐|달라진|취소된|추가된/.test(q)) return { text: '무엇이 바뀌었는지는 챗봇이 알 수 없습니다. 지금 자료만 보여 줍니다.', ...HELP };
   if (/확정/.test(q) && /임시/.test(q) && /차이|뜻|무슨\s*말|다른|달라/.test(q)) return { text: '확정은 확정 발주서로 온 것이고, 임시는 조립계획서로 미리 본 것입니다.', body: '같은 날에 둘 다 있으면 같은 물량이라 확정만 셉니다.' };
+  if (isMade(q)) q = q.replace(/(지금|여태|오늘)\s*까지/g, x => /월|년|주|분기|반기|달/.test(q) || /오늘/.test(x) ? ' ' : x);
   let w = when(q, now); if (w?.bad) return { text: '없는 날짜입니다. 날짜를 다시 확인해 주세요.' };
   let r = w ? q.replace(w.text, ' ') : q, wq = w ? w.text : ''; let w2 = when(r, now); if (w && w2?.day && w2.to < w.from && /요일/.test(w2.text) && /부터/.test(r)) { const [yy, mm, dd] = w2.to.split('-').map(Number), d = iso(new Date(yy, mm - 1, dd + 7)); w2 = { ...w2, from: d, to: d, label: show(d) } }
   if (w2 && !w2.bad) r = r.replace(w2.text, ' ');
   // 월요일부터 수요일까지 / 화요일까지 / 화요일부터
   if (w && w2 && !w2.bad && /부터/.test(r) && w2.to >= w.from) { w = { ...w, to: w2.to, day: false, label: `${w.label}부터 ${w2.label}까지` }; wq += `부터 ${w2.text}까지` }
+  else if (w && !w2 && /까지/.test(r) && isMade(q)) { w = { ...w, from: w.from.slice(0, 4) + '-01-01', day: false, label: `${w.from.slice(0, 4)}년 1월부터 ${w.label.replace(/^\d{4}년 /, '')}까지` }; wq += '까지' }
   else if (w && !w2 && /까지/.test(r) && w.to >= today) { w = { ...w, from: today, day: w.to === today, label: `${w.label}까지` }; wq += '까지' }
   else if (w && !w2 && /부터/.test(r) && !/뭐부터|무엇부터/.test(r)) { w = { ...w, to: '9999-12-31', day: false, label: `${w.label}부터` }; wq += '부터' }
   else if (w && w2 && !w2.bad && !/보다|비교|차이/.test(r) && /랑|하고|및|,|[과와]\s/.test(r)) { w = { ...w, from: w.from < w2.from ? w.from : w2.from, to: w.to > w2.to ? w.to : w2.to, day: false, parts: [[w.from, w.to], [w2.from, w2.to]], label: `${w.label}, ${w2.label}` }; wq += `랑 ${w2.text}`; r = r.replace(/랑|하고|및|,/, ' ') }
@@ -209,6 +313,12 @@ function reply(q, D, now, ctx) {
       return { text: bad ? `${name} 금형이 수리를 나가면 문제가 됩니다. ${show(end)}까지 모자라는 전조가 ${bad}가지 있습니다.` : `${name} 금형이 수리를 나가도 ${show(end)}까지는 문제없습니다.`,
         body: worst ? `${worst.m.id} 금형으로 ${it.id || it.mold({ makes: [worst.t], name: '' }) ? jo(worst.t, '을', '를') : worst.t + '도'} 만드는데, 대신 만들 금형이 없습니다. ${worst.s.label} 전조는 지금 있는 것만으로는 ${show(worst.x.first)} 발주부터 모자랍니다. 수리 보내기 전에 ${c(-worst.x.v)}를 더 만들어 두어야 합니다.` : '', ...cut(main.sort((a, b) => !!b[2] - !!a[2])), ...(fine ? { more: `${main.length > MAXROW ? `${main.length - MAXROW}가지 더 있습니다. ` : ''}나머지 ${fine}가지는 문제없습니다.` } : {}), note: hit.some(m => away.has(m.id)) ? '이미 수리 나간 금형은 못 쓰는 것으로 계산했습니다.' : '', src: `그동안 새로 만들지 못한다고 보고 계산했습니다. ${src}` };
     }
+    const more1 = [[/원자재/, 'mat', '원자재'], [/cavity/i, 'cav', 'Cavity'], [/(?<![a-z])CT(?![a-z])/i, 'ct', 'CT'], [/등급/, 'grade', '등급'], [/자산\s*번호/, 'asset', '자산번호'], [/안장\s*부품/, 'sad', '안장 부품'], [/확인할\s*(것|거)|확인\s*필요/, 'check', '확인할 것']].find(x => x[0].test(q));
+    if (more1) { const a = hit.filter(m => !m.scrap && (it || m[more1[1]])); return { text: a.length ? `${name ? name + ' ' : ''}금형의 ${more1[2]}입니다.` : `${more1[2]}이 적힌 금형이 없습니다.`, ...(it ? { rows: a.map(m => [`${title(m)} (${m.id})`, m[more1[1]] || '안 적힘']) } : cut(a.map(m => [`${title(m)} (${m.id})`, m[more1[1]]]), '개')), src: msrc } }
+    if (/수리/.test(q) && /기록|이력|했었|받은|했던|완료|끝난|몇\s*번|언제\s*(수리\s*)?(했|받|고쳤)|돌아온/.test(q)) {
+      const a = D.fixed.filter(x => hit.some(m => m.id === x.m)).sort((x, y) => x.back < y.back ? 1 : -1), now1 = D.repairs.filter(x => hit.some(m => m.id === x.m)).length;
+      return { text: a.length ? `${name ? name + ' ' : ''}금형의 끝난 수리 기록은 ${a.length}건입니다.` : `${name ? name + ' ' : ''}금형의 끝난 수리 기록이 없습니다.`, ...cut(a.map(x => { const m = D.molds.find(m => m.id === x.m); return [`${title(m)} (${m.id})`, [x.why, `${show(x.back)} 돌아옴`].filter(Boolean).join(', ')] }), '건'), note: now1 ? `지금 수리 나가 있는 것은 ${now1}건입니다.` : '', src: '금형 수리 기록' };
+    }
     if (/하나\s*(밖에|뿐|만)|대신|대체|여벌|예비/.test(q)) {
       const ts = uniq(live.filter(m => hit.includes(m) && m.kind === '전조').flatMap(m => m.makes)).filter(t => !it || it.id || it.mold({ makes: [t], name: '' })), l = ts.map(t => [t, makersOf(t)]);
       if (it && !/하나/.test(q)) return { text: l.some(x => x[1].length > 1) ? `${jo(name, '은', '는')} 대신 쓸 금형이 있습니다.` : `${jo(name, '은', '는')} 대신 쓸 금형이 없습니다.`, ...cut(l.map(([t, m]) => [t, m.map(x => x.id).join(', ') || '지금 쓸 금형 없음', m.length < 2])), src: `${msrc}. 수리 나간 금형은 뺐습니다` };
@@ -230,13 +340,15 @@ function reply(q, D, now, ctx) {
       const a = hit.filter(m => !m.scrap && m.shot).sort((x, y) => y.shot - x.shot), none = hit.filter(m => !m.scrap).length - a.length;
       return { text: a.length ? `제일 많이 찍은 금형은 ${title(a[0])} (${a[0].id})이고, ${a[0].shot.toLocaleString()}번입니다.` : 'Shot 수가 적힌 금형이 없습니다.', ...cut(a.map(m => [`${title(m)} (${m.id})`, m.shot.toLocaleString() + '번', m.limit && m.shot >= m.limit]), '개'), note: none ? `Shot 수를 모르는 금형 ${none}개는 뺐습니다.` : '', src: msrc };
     }
-    if (/타발|shot|샷/i.test(q)) {
+    if (/타발|shot|샷|몇\s*번\s*(이나\s*)?찍|한계|기준\s*넘/i.test(q)) {
       const a = hit.filter(m => !m.scrap), over = a.filter(m => m.shot && m.limit && m.shot >= m.limit), l = it ? a : over;
       return { text: it ? `${name} 금형의 Shot 수입니다.` : over.length ? `기준 타발수를 넘은 금형은 ${over.length}개입니다.` : '기준 타발수를 넘은 금형이 없습니다. Shot 수를 적지 않은 금형은 알 수 없습니다.', ...cut(l.map(m => [`${title(m)} (${m.id})`, `${m.shot ? m.shot.toLocaleString() : '모름'} / ${m.limit ? m.limit.toLocaleString() : '모름'}`, over.includes(m)]), '개'), src: `${msrc}. 찍은 수 / 기준 타발수` };
     }
-    if (/수리|정비/.test(q) && /해야|가야|보내야|맡겨야|보낼|곧|필요|때\s*(가|된)|다\s*된/.test(q) && !/언제\s*(와|오|돌아)|돌아/.test(q)) {
+    if ((/수리/.test(q) && /해야|할|가야|보내야|맡겨야|보낼|곧|필요|예정|때\s*(가|된)|다\s*된/.test(q) && !/언제\s*(와|오|돌아)|돌아/.test(q)) || /수명/.test(q)) {
+      const need = /수명/.test(q) ? [] : D.need.filter(x => hit.some(m => m.id === x.m)).sort((x, y) => (x.plan || '9') < (y.plan || '9') ? -1 : 1);
+      if (need.length) return { text: `수리해야 한다고 적힌 ${name ? name + ' ' : ''}금형은 ${need.length}건입니다.`, ...cut(need.map(x => { const m = D.molds.find(m => m.id === x.m); return [`${title(m)} (${m.id})`, [x.why, x.plan ? `${show(x.plan)} 나갈 예정${x.plan < today ? ', 지남' : ''}` : '나갈 날 안 정함'].filter(Boolean).join(', '), x.plan && x.plan < today] }), '건'), src: '금형 수리 기록' };
       const a = hit.filter(m => !m.scrap && m.shot && m.limit).sort((x, y) => y.shot / y.limit - x.shot / x.limit);
-      return { text: a.length ? '기준 타발수에 많이 찬 금형 순서입니다.' : 'Shot 수와 기준이 적힌 금형이 없어서 알 수 없습니다.', ...cut(a.map(m => [`${title(m)} (${m.id})`, `${Math.round(m.shot / m.limit * 100)}%`, m.shot >= m.limit]), '개'), src: `${msrc}. 찍은 수를 기준 타발수로 나눈 값` };
+      return { text: a.length ? `${/수명/.test(q) ? '' : `수리해야 한다고 적힌 ${name ? name + ' ' : ''}금형은 없습니다. `}기준 타발수에 많이 찬 금형 순서입니다.` : 'Shot 수와 기준이 적힌 금형이 없어서 알 수 없습니다.', ...cut(a.map(m => [`${title(m)} (${m.id})`, `${Math.round(m.shot / m.limit * 100)}%`, m.shot >= m.limit]), '개'), src: `${msrc}. 찍은 수를 기준 타발수로 나눈 값` };
     }
     const age = m => { const [y, mo, d] = m.made.split('-'); return `${y}년${mo ? ` ${+mo}월` : ''}${d ? ` ${+d}일` : ''}` };
     // 제작일로 고르기: 제일 오래된 것, 새것, 몇 년 넘은 것, 어느 해에 만든 것
@@ -253,12 +365,12 @@ function reply(q, D, now, ctx) {
     }
     if (/수리|고장|돌아/.test(q)) {
       const ids = new Map(D.molds.map(m => [m.id, m])), a = D.repairs.filter(r => hit.includes(ids.get(r.m)));
-      return { text: a.length ? `수리 나간 ${name ? name + ' ' : ''}금형은 ${a.length}건입니다.${/왜|이유/.test(q) ? ' 수리 이유입니다.' : /어디|업체/.test(q) ? ' 보낸 곳입니다.' : ''}` : `${name ? name + ' ' : ''}수리 나간 금형이 없습니다.`, ...cut(a.map(r => { const m = ids.get(r.m), late = r.due && r.due < today; if (/왜|이유/.test(q)) return [`${title(m)} (${m.id})`, r.why || r.plan || '이유 안 적힘']; if (/어디|업체/.test(q)) return [`${title(m)} (${m.id})`, r.shop || '업체 안 적힘']; return [`${title(m)} (${m.id})`, r.due ? `${show(r.due)} ${late ? '예정, 지남' : '돌아올 예정'}` : '돌아올 날 모름', late] }), '건'), src: msrc };
+      return { text: a.length ? `수리 나간 ${name ? name + ' ' : ''}금형은 ${a.length}건입니다.${/왜|이유/.test(q) ? ' 수리 이유입니다.' : /어디|업체/.test(q) ? ' 보낸 곳입니다.' : ''}` : `${name ? name + ' ' : ''}수리 나간 금형이 없습니다.`, ...cut(a.map(r => { const m = ids.get(r.m), late = r.due && r.due < today; if (/왜|이유/.test(q)) return [`${title(m)} (${m.id})`, r.why || '이유 안 적힘']; if (/어디|업체/.test(q)) return [`${title(m)} (${m.id})`, r.shop || '업체 안 적힘']; return [`${title(m)} (${m.id})`, r.due ? `${show(r.due)} ${late ? '예정, 지남' : '돌아올 예정'}` : '돌아올 날 모름', late] }), '건'), src: msrc };
     }
     const old = /폐기/.test(q), a = hit.filter(m => m.scrap === old), gone = old ? 0 : hit.length - a.length, more = /톤|업체|제작|연도/.test(q);
-    if (/상태|어디/.test(q)) return { text: `${name || '전체'} 금형의 상태입니다.`, ...cut(a.map(m => { const o = outRow(m); return [`${title(m)} (${m.id})`, m.scrap ? '폐기' : o ? `수리 나감${o.shop ? `, ${o.shop}` : ''}` : '수리 나간 기록 없음', !!o] }).sort((x, y) => !!y[2] - !!x[2]), '개'), src: msrc };
+    if (/상태|어디/.test(q) && !/업체|만든\s*(데|곳)|제작/.test(q)) return { text: `${name || '전체'} 금형의 상태입니다.`, ...cut(a.map(m => { const o = outRow(m); return [`${title(m)} (${m.id})`, m.scrap ? '폐기' : o ? `수리 나감${o.shop ? `, ${o.shop}` : ''}` : '수리 나간 기록 없음', !!o] }).sort((x, y) => !!y[2] - !!x[2]), '개'), src: msrc };
     if (it?.id && hit.length === 1 && !more && !/누가/.test(q)) { const m = hit[0], o = outRow(m); return { text: `${m.id} 금형 정보입니다.`, rows: [['종류', m.kind], ['만드는 것', title(m)], ['톤수', m.ton ? (/mm$|톤$/.test(m.ton) ? m.ton : m.ton + '톤') : '모름'], ['만든 곳', m.maker || '모름'], ['만든 때', m.made ? age(m) : '모름'], ['찍은 수', m.shot ? m.shot.toLocaleString() + '번' : '모름'], ['상태', m.scrap ? '폐기' : o ? '수리 나감' : '수리 나간 기록 없음', !!o]], src: msrc } }
-    const one = /톤/.test(q) ? m => m.ton ? (/mm$|톤$/.test(m.ton) ? m.ton : m.ton + '톤') : '모름' : /누가|업체/.test(q) ? m => m.maker || '모름' : null;
+    const one = /톤/.test(q) ? m => m.ton ? (/mm$|톤$/.test(m.ton) ? m.ton : m.ton + '톤') : '모름' : /누가|업체|제작사|만든\s*(데|곳)|어디서\s*만/.test(q) ? m => m.maker || '모름' : null;
     if (one) return { text: `${name ? name + ' ' : ''}${kindOf}금형의 ${/톤/.test(q) ? '톤수' : '만든 곳'}입니다.`, ...(it ? { rows: a.map(m => [`${title(m)} (${m.id})`, one(m)]) } : cut(a.map(m => [`${title(m)} (${m.id})`, one(m)]), '개')), src: msrc };
     // 못 알아들은 조건이 있으면 목록을 쏟아 내지 않고 모른다고 한다
     if (/제일|가장|왜|언제|누가|어디|얼마|평균|비싼|무거운|(?:^|\s)(?:큰|작은)|빠른|느린|보다/.test(q)) return sayNo;
@@ -267,13 +379,30 @@ function reply(q, D, now, ctx) {
     // 목록은 줄이지 않고 전부 보여 준다
     return { text: a.length ? `${name ? name + ' ' : ''}${old ? '폐기한 ' : ''}${/둘\s*다/.test(q) ? '둘 다 만드는 ' : ''}${kindOf}금형은 ${a.length}개입니다.` : `${name ? name + ' ' : ''}${old ? '폐기한 ' : ''}금형을 찾지 못했습니다.`, rows: a.map(m => { const t = title(m), o = D.repairs.some(r => r.m === m.id); return [t.includes(m.kind) ? t : `${t} ${m.kind}`, more ? [m.ton && (/mm$/.test(m.ton) ? m.ton : m.ton + '톤'), m.maker, m.year && m.year + '년'].filter(Boolean).join(', ') || '모름' : m.id + (o ? ' (수리 나감)' : ''), o && !more] }), more: gone ? `폐기한 금형 ${gone}개는 뺐습니다.` : '', src: msrc };
   }
+  const codeRow = (q.toUpperCase().match(/M[CD]V\d{5}/g) || []).flatMap(x => D.codes.flatMap(([j, n, h, ms]) => j === x ? [[x, `전조 ${n}${h ? `, 높이 ${h}` : ''}${ms.length ? ` (${ms.map(m => m[0]).join(', ')})` : ''}`]] : ms.filter(m => m[1] === x).map(m => [x, `카바 ${m[0]}`])));
+  if (/M[CD]V\d{5}/i.test(q) && !/몇\s*개|수량|얼마|재고|남|발주|언제|나가|만들|생산|부족/.test(q)) return codeRow.length ? { text: `${codeRow[0][0]} 코드는 ${codeRow[0][1]}입니다.`, ...(codeRow.length > 1 ? cut(codeRow) : {}), src: '코드표' } : { text: `${name || '그 코드'}: 코드표에 없습니다. 비슷한 코드로 대신하지 말고 확인해 주세요.`, src: '코드표' };
+  if (/M[CD]V\d{5}/i.test(q) && !it?.hits.length && codeRow.length) return { text: `${codeRow[0][0]} 코드는 ${codeRow[0][1]}입니다.`, body: /^카바/.test(codeRow[0][1]) && /재고|남/.test(q) ? '카바는 재고 자료가 없습니다.' : '', src: '코드표' };
+  if (isMade(q)) { if (!known) return unknown; return output(q, D, now, { w, w2: w2 && !w2.bad ? w2 : null, it, name, mine, kind, r }) }
   if (it?.id) return { text: `${name} 금형의 무엇이 궁금하세요?`, asks: [['금형 정보', `${name} 금형 정보`], ['수리 가면 문제', `${name} 금형 수리 가면 문제 있어?`]] };
   if (!known) return unknown;
+
+  if (/높이|안장(?!\s*\d)|종류|(?:형명|전조)\s*(?:뭐|목록|이름)/.test(q) && !/재고|남|나가|나갔|발주|부족|만들|계획|언제/.test(q) && !(it && !it.hits.length)) {
+    const l = S.map(s => [s.label, [s.h && `높이 ${s.h}`, s.sad && `안장 ${s.sad}`].filter(Boolean).join(', ') || '높이 안 적힘']);
+    return { text: `${name ? name + ' ' : ''}전조는 ${l.length}가지입니다.`, ...(it ? { rows: l } : cut(l)), src: '전조 재고판' };
+  }
+  if (/생산\s*날짜/.test(q)) {
+    const a = orders(D, w ? w.from : today, w ? w.to : it ? '9999' : today).filter(x => mine(x) && (kind ? x.kind === kind : x.kind === '카바')), none = /안\s*적|없는|빠진|빈|안\s*쓴/.test(q), l = a.map(x => [`${show(x.date)} ${x.model}`, stamped(D, x.code, x.date) || '안 적힘']).filter(x => !none || x[1] === '안 적힘'), lab = w ? w.label : it ? '오늘부터' : '오늘';
+    return { text: a.length ? none ? `${lab} ${name ? name + ' ' : ''}발주 가운데 생산날짜를 안 적은 ${jo(kind || '카바', '은', '는')} ${l.length}가지입니다.` : `${lab} ${name ? name + ' ' : ''}${kind || '카바'} 생산날짜입니다.` : `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, ...cut(uniq(l.map(x => x.join('|'))).map(x => x.split('|')).map(x => [x[0], x[1], x[1] === '안 적힘'])), src: '발주서의 생산날짜' };
+  }
+  if (/준비|체크/.test(q) && !it) {
+    const ds = uniq(orders(D, w ? w.from : today, w ? w.to : '9999').filter(x => sort ? x.t === sort : w || x.t === '확정').map(x => x.date)), ks = kind ? [kind] : ['전조', '카바'], l = ds.map(d => { const plan = !D.days.has(d), no = ks.filter(k => !checked(D, d, k, plan)); return [`${show(d)}${plan ? ' (임시)' : ''}`, no.length === ks.length ? '준비 안 됨' : no.length ? `${no[0]}만 남음` : '준비 완료', !!no.length] }), left = l.filter(x => x[2]).length;
+    return { text: !ds.length ? `${w ? w.label : '오늘부터'} 발주가 없습니다.` : ds.length === 1 ? `${l[0][0]} ${kind ? kind + ' ' : ''}발주는 ${{ '준비 완료': '준비가 끝났습니다', '준비 안 됨': '아직 준비 완료 체크가 없습니다' }[l[0][1]] || `${l[0][1].replace('만 남음', '')}만 준비 완료 체크가 없습니다`}.` : left ? `준비 완료 체크가 안 된 ${kind ? kind + ' ' : ''}발주는 ${left}일입니다.` : `${kind ? kind + ' ' : ''}발주는 모두 준비가 끝났습니다.`, ...(ds.length > 1 ? cut(l, '일') : {}), src: '발주서의 준비 완료 체크' };
+  }
 
   // 발주 날짜를 고르는 질문
   const pick = orders(D, w ? w.from : today, w ? w.to : '9999-12-31').filter(x => mine(x) && (!kind || x.kind === kind)), nm = name ? name + ' ' : '', days = uniq(pick.map(x => x.date));
   if (/확정/.test(q) && /(언제|어디|며칠)\s*까지/.test(q)) { const f = D.firm.filter(mine).map(x => x.date).sort().pop(); return { text: f ? `${nm}확정 발주서는 ${show(f)} 것까지 있습니다.` : `${nm}확정 발주서가 없습니다.`, src: osrc } }
-  if (/계획/.test(q) && /언제\s*(거|것|꺼|나온|자)|배포|며칠\s*(거|것|자)/.test(q)) return { text: D.asof ? `${show(D.asof)}에 배포된 조립계획서입니다.` : '조립계획서 배포일이 적혀 있지 않습니다.', body: `계획은 ${show(lastPlan)}까지 있습니다.` };
+  if (/계획/.test(q) && /언제\s*(거|것|꺼|나온|자|까지)|최신|배포|며칠\s*(거|것|자)/.test(q)) return { text: D.asof ? `${show(D.asof)}에 배포된 조립계획서입니다.` : '조립계획서 배포일이 적혀 있지 않습니다.', body: `계획은 ${show(lastPlan)}까지 있습니다.` };
   const edge = r.match(/(다음|첫|처음|마지막|(?:제일|가장|맨)\s*(?:빠른|늦은|먼저|나중|처음|마지막|빨리|늦게))\s*(?:번|으로|에)?\s*(?:에\s*)?(?:전조|카바)?\s*(발주|나가|나갈|출고|날|거|것)/);
   if (edge) {
     const l = /다음/.test(edge[1]) && !w ? days.filter(d => d > today) : days.filter(d => d >= today || (w && w.to < today)), d = /마지막|늦|나중/.test(edge[1]) ? l[l.length - 1] : l[0]; if (!d) return { text: `${nm}발주가 없습니다.`, src: osrc };
@@ -319,8 +448,8 @@ function reply(q, D, now, ctx) {
     if (l.length) return { text: `제일 ${few ? '적게' : '많이'} 남은 ${name ? name + ' ' : ''}전조는 ${l[0].label}이고, ${val(left(l[0]))}입니다.`.replace('부족입니다', '부족합니다').replace('남음입니다', '남았습니다'), ...cut(l.map(s => [s.label, val(left(s)), left(s) < 0])), src };
   }
   if (/(제일|가장|많이\s*나간|많이\s*나가|순위|순서)/.test(q) && !/부족|모자|만들|문제/.test(q)) {
-    const from = w ? w.from : now.getFullYear() + '-01-01', to = w ? w.to : today, a = past(from, to), l = group(a, r => r.model).map(([m, x]) => [m, sum(x)]).sort((x, y) => /적게/.test(q) ? x[1] - y[1] : y[1] - x[1]);
-    return { text: l.length ? `${w ? w.label + '에' : '올해'} ${/적게/.test(q) ? '적게' : '많이'} 나가는 전조 순서입니다. 모두 ${c(sum(a))}입니다.` : `${w ? w.label : '올해'} 자료가 없습니다.`, ...cut(l.map(([m, v]) => [m, c(v)])), src: osrc };
+    const from = w ? w.from : now.getFullYear() + '-01-01', to = w ? w.to : today, a = past(from, to), l = group(a, r => r.model).map(([m, x]) => [m, sum(x)]).sort((x, y) => /적게|적은|안\s*나/.test(q) ? x[1] - y[1] : y[1] - x[1]);
+    return { text: l.length ? `${w ? w.label + '에' : '올해'} ${/적게|적은|안\s*나/.test(q) ? '적게' : '많이'} 나가는 전조 순서입니다. 모두 ${c(sum(a))}입니다.` : `${w ? w.label : '올해'} 자료가 없습니다.`, ...cut(l.map(([m, v]) => [m, c(v)])), src: osrc };
   }
   // 몇 개 더 나가면 / 몇 개 있으면 되는지
   if (it && qty.length && !sort && /나가면|나가도|빠지면|빠져도|괜찮|발주|주문|가능|돼|되나|될까|충분/.test(bare)) {
@@ -360,14 +489,16 @@ function reply(q, D, now, ctx) {
   if (w || plan || /나가|나갈|나갔|발주|언제|출고|확정/.test(q)) {
     const from = w ? w.from : today, to = w ? w.to : '9999-12-31', inr = r => r.date >= from && r.date <= to && (!w?.parts || w.parts.some(p => r.date >= p[0] && r.date <= p[1])), byDate = (x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0;
     // 확정만, 임시만 물으면 그 발주서만 본다. 임시만 볼 때는 확정이 나온 날의 임시도 보여 준다
-    const pool = sort === '확정' ? D.firm.filter(inr).sort(byDate) : sort === '임시' ? D.plan.filter(inr).map(r => ({ ...r, t: '임시' })).sort(byDate) : orders(D, from, to).filter(inr);
-    const a = pool.filter(r => mine(r) && (!kind || r.kind === kind)), lab = `${w ? w.label : '오늘부터'}${sort ? ` ${sort}` : ''}`, yr = w && !w.day && D.years[w.from.slice(0, 4)];
+    const which = (/확정/.test(q) && /임시|계획/.test(q)) || /확정\s*(이|인|됐|된|났|나왔|맞)/.test(q);
+    const pool = which ? orders(D, from, to).filter(inr).filter(x => x.date >= today || to < today) : sort === '확정' ? D.firm.filter(inr).sort(byDate) : sort === '임시' ? D.plan.filter(inr).map(r => ({ ...r, t: '임시' })).sort(byDate) : orders(D, from, to).filter(inr);
+    const a = pool.filter(r => mine(r) && (!kind || r.kind === kind)), lab = `${w ? w.label : '오늘부터'}${sort && !which ? ` ${sort}` : ''}`, yr = w && !w.day && D.years[w.from.slice(0, 4)];
     // 해나 달을 물었는데 형명별 자료가 그 앞부분에 없으면, 합계는 월별 합계로 말하고 형명별은 어디부터인지 밝힌다
     const first = [...D.firm, ...D.plan].reduce((m, r) => r.date < m ? r.date : m, '9999'), gap = w && !w.day && first < '9999' && w.from < iso(plus(new Date(first + 'T00:00'), -7)), since = gap ? `형명별 자료는 ${first.slice(0, 4)}년 ${show(first)}부터 있습니다.` : '';
     const whole = gap && yr && !it && !sort && kind !== '카바' && w.from.slice(5) === '01-01' && (w.to.slice(5) === '12-31' || w.to === today) ? yr.reduce((x, y) => x + num(y), 0) - (w.to === today ? sum(D.plan.filter(r => r.kind === '전조' && r.date > today && r.date.slice(0, 4) === today.slice(0, 4))) : 0) : 0;
     if (!a.length) { const v = yr && !it ? w.from.slice(0, 7) === w.to.slice(0, 7) ? num(yr[+w.from.slice(5, 7) - 1]) : yr.reduce((x, y) => x + num(y), 0) : 0; const other = sort && orders(D, from, to).filter(r => mine(r) && r.t !== sort).length; if (other) return { text: `${lab} ${name ? name + ' ' : ''}발주는 없습니다. ${sort === '임시' ? '확정만 있습니다' : to < today ? '지난 날은 나간 기록만 있습니다' : '아직 임시만 있습니다'}.`, asks: [[sort === '임시' ? '확정 보기' : to < today ? '나간 기록 보기' : '임시 보기', `${w ? w.text : ''} ${it ? it.text.join(' ') : ''} ${sort === '확정' ? '임시' : '확정'} 발주`]], src: osrc }; return v ? { text: `${w.label} 전조는 모두 ${c(v)}입니다. 형명별 자료는 없습니다.`, src: '월별 합계' } : { text: `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, body: w?.day && from >= today && (x => x ? `그다음 ${name ? name + ' ' : ''}발주는 ${show(x.date)}입니다.` : '')(orders(D, from, '9999').find(x => mine(x) && x.date > from)) || since, src: osrc } }
     // 확정이야 임시야?
-    if (/확정/.test(q) && /임시|계획/.test(q) || /확정\s*(이|인|됐|된|났|나왔|맞)/.test(q)) {
+    if (which && to < today) return { text: `${w.label}은 이미 지난 날이라 나간 기록만 있습니다.`.replace(/([가-힣)])은 이미/, (x, k) => jo(k, '은', '는') + ' 이미'), src: osrc };
+    if (which) {
       const f = a.filter(r => r.t === '확정'), p = a.filter(r => r.t === '임시'), ds = group(a, r => r.date);
       return { text: `${w ? w.label : '오늘부터'} ${name ? name + ' ' : ''}발주는 ${!p.length ? '모두 확정입니다' : !f.length ? '아직 임시입니다. 확정 발주서는 없습니다' : '확정과 임시가 섞여 있습니다'}.`, ...cut(ds.map(([d, x]) => [show(d), `${x[0].t}, ${pair(x)}`]), '일'), src: osrc };
     }
@@ -379,7 +510,7 @@ function reply(q, D, now, ctx) {
       if (!sort && D.firm.some(r => inr(r) && mine(r)) && D.plan.some(r => inr(r) && mine(r))) for (const s of ['확정', '임시']) asks.push([`${s}만`, `${w.text} ${it1}${k1}${s} 발주`]);
     }
     // 지난 날의 계획 자료는 이미 나간 기록이다
-    const b = sort ? a : a.map(r => r.t === '임시' && r.date < today ? { ...r, t: '나간 것' } : r);
+    const b = sort ? a : a.map(r => (r.t === '임시' && r.date < today) || (w && !w.day && to <= today && r.date <= today) ? { ...r, t: '나간 것' } : r);
     const t = ['나간 것', '확정', '임시'].map(k => [k, b.filter(r => r.t === k)]).filter(x => x[1].length).map(([k, x]) => `${(to <= today && k === '나간 것') || sort ? '' : k + ' '}${['전조', '카바'].map(z => [z, sum(x.filter(r => r.kind === z))]).filter(z => z[1]).map(z => `${z[0]} ${c(z[1])}`).join(', ')}`).join(' / ');
     const byDay = it && !w?.day, tag = x => !sort && x.every(r => r.t === '임시') && to >= today ? ' (임시)' : '';
     const l = byDay ? group(b, r => r.date + '|' + r.model).map(([k, x]) => [`${show(k.slice(0, 10))} ${x[0].model}`, pair(x) + tag(x)]) : group(b, r => r.model).sort((x, y) => sum(y[1]) - sum(x[1])).map(([m, x]) => [m, pair(x) + tag(x)]);
@@ -510,7 +641,7 @@ function game(box, el, leave) {
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
   return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 빨강을 받으면 목숨이 줄어듭니다. 초록은 놓쳐도 괜찮습니다.', '갈수록 빨간 배터리가 더 많이, 더 빨리 떨어집니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null; T.stop() } };
 }
-const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
+const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '이번 달 생산량은?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
   const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
   r.innerHTML = `<style>${CSS}</style><div class="w"><button id="bot" aria-label="챗봇 열기" aria-expanded="false">${BOT}<span>챗봇</span></button><section id="p" role="dialog" aria-label="챗봇" hidden><header>${BOT}<h2>챗봇</h2><button id="b" hidden>뒤로</button><button id="x">닫기</button></header><div id="log" role="log"></div><div id="g" hidden></div><form><input aria-label="질문" placeholder="예: 280 전조 몇 개 남았어?" autocomplete="off" maxlength="200" enterkeyhint="send"><button>보내기</button></form></section></div>`;
@@ -543,7 +674,7 @@ function mount(asks = ASKS) {
     busy = false;
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
-  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 생산량, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
   // 뒤로: 묻던 중이든 게임 중이든 바로 챗봇 첫 화면으로 간다
   const home = () => { reset(); $('#x').focus() };
   $('#b').onclick = home;
