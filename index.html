@@ -63,7 +63,7 @@ const ADD=[[
  ["<\/head>", "<style>.dk{font-size:14px;color:#D0021B;font-weight:700;margin-left:4px}[aria-pressed=true]>.dk{color:#fff}<\/style><\/head>"]
 ],[
  ["const start=d=>{if(d&&d.week)", "window.__bot={data:()=>({D,L}),mold:()=>call('mold_get',{})};const start=d=>{if(d&&d.week)"],
- ["<\/body>", "<style>@media(max-width:800px){body{--chatbot-bottom:74px}body::after{content:\"\";display:block;height:96px}}<\/style><script src=\"/chatbot.js\" charset=\"utf-8\"><\/script><script>window.Chatbot&&Chatbot.mount()<\/script><\/body>"]
+ ["<\/body>", "<style>@media(max-width:800px){body{--chatbot-bottom:74px}body::after{content:\"\";display:block;height:96px}}<\/style><script src=\"/chatbot.js?"+Date.now()+"\" charset=\"utf-8\"><\/script><script>window.Chatbot&&Chatbot.mount()<\/script><\/body>"]
 ]];
 const moldTab=h=>ADD.reduce((h,c)=>c.every(([a])=>h.split(a).length===2)?c.reduce((t,[a,b])=>t.split(a).join(b),h):h,h);
 const open=async({token,key})=>{const o=await(await fetch('data.json',{cache:'no-cache'})).json(),k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']);
