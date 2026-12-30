@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>챗봇 시안</title><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:#13263A;font:17px/1.5 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+header{position:sticky;top:0;height:64px;background:#0F2F54;color:#fff;display:flex;align-items:center;padding:0 24px;font-size:20px;font-weight:700}
+nav{position:fixed;top:64px;bottom:0;left:0;width:208px;background:#EEF2F6;padding:16px;display:grid;gap:4px;align-content:start}nav span{padding:9px 12px;border-radius:6px}nav span:nth-child(2){background:#0F2F54;color:#fff;font-weight:700}
+main{margin-left:208px;padding:28px 32px 120px;max-width:1000px}h1{margin:0 0 6px;font-size:28px}.n{margin:0 0 20px;padding:10px 14px;background:#FFF3E0;color:#6E3200;border-radius:6px;font-weight:600}
+table{width:100%;border-collapse:collapse}th,td{padding:16px 8px;border-bottom:1px solid #D5DDE5;text-align:right}th:first-child,td:first-child{text-align:left;font-weight:600}.l{color:#B3131B;font-weight:700}
+@media(max-width:800px){nav{top:auto;right:0;width:auto;height:62px;padding:6px;grid-template-columns:repeat(5,1fr);gap:2px;border-top:1px solid #D5DDE5;z-index:2}nav span{font-size:13px;padding:0;display:grid;place-items:center}main{margin:0;padding:20px 16px 190px}body{--chatbot-bottom:74px}header{height:58px;padding:0 16px}th,td{padding:14px 4px}}
+</style></head><body>
+<header>백산산업</header><nav aria-hidden="true"><span>홈</span><span>재고</span><span>발주서</span><span>일정</span><span>금형</span></nav>
+<main><h1>전조 재고</h1><p class="n">챗봇 시안입니다. 모든 숫자는 가짜입니다.</p><table><thead><tr><th>형명</th><th>총수량</th><th>나가는 수량</th><th>남은수량</th></tr></thead><tbody id="t"></tbody></table></main>
+<script src="chatbot.js"></script>
+<script>
+const day=k=>{const d=new Date;d.setDate(d.getDate()+k);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+// 다음 근무일 다섯. 앞의 이틀은 확정, 뒤의 사흘은 조립계획만 있다
+const W=[];for(let k=1;W.length<5;k++){const d=new Date(day(k)+'T00:00').getDay();if(d&&d<6)W.push(day(k))}
+const firm=[[0,'280-513',400],[0,'268-513',300],[1,'280-513',200],[1,'480-513',500],[1,'335-513',300]],plan=[[0,'280-513',400],[2,'280-513',500],[2,'400-513',250],[3,'268-513',700],[3,'335-513',400],[4,'480-484',300]];
+const both=a=>a.flatMap(([i,name,qty])=>['전조','카바'].map(kind=>({date:W[i],name,kind,qty})));
+const F=both(firm),out=n=>F.filter(r=>r.kind==='전조'&&r.name===n).reduce((a,r)=>a+r.qty,0);
+const stock=[['280-513',1000],['280-484',1500],['268-513',900],['335-513',1200],['400-513',500],['480-513',350],['480-484',800],['500-513',2000],['585-513',250],['600-513',1100],['650-513',900],['715-513',1300],['800-513',700],['A92-513',600]].map(([name,total],i)=>({name,code:'MCV'+(90001+i),total,out:out(name)}));
+const D={demo:true,asof:'오늘',stock,firm:F,plan:both(plan),molds:[['가짜-01','전조',['280-513']],['가짜-02','전조',['480-513','280-513']],['가짜-03','전조',['280-484']],['가짜-04','전조',['600-513']],['가짜-05','전조',['268-513','A92-513']],['가짜-06','전조',['280-513'],1],['가짜-07','카바',[],0,'280 카바'],['가짜-08','카바',[],0,'335 카바']].map(([id,kind,makes,scrap,name])=>({id,kind,makes,scrap,name:name||makes.join(' + ')})),
+ repairs:[{id:'가짜-02',name:'480-513 + 280-513',out:day(-6),due:day(4)},{id:'가짜-04',name:'600-513',out:day(-12),due:day(-1)}]};
+document.getElementById('t').innerHTML=stock.map(s=>{const l=s.total-s.out;return`<tr><td>${s.name}</td><td>${s.total.toLocaleString()}</td><td>${s.out.toLocaleString()}</td><td class="${l<300?'l':''}">${l.toLocaleString()}</td></tr>`}).join('');
+const md=s=>`${+s.slice(5,7)}월 ${+s.slice(8)}일`;
+Chatbot.mount(async()=>D,['280 전조 몇 개 남았어?','부족한 거 뭐야?',`${md(W[0])}에 뭐 나가?`,`${md(W[3])} 계획대로 하면 모자라는 거 있어?`,'280 금형은 뭐가 있어?','수리 나간 금형 뭐야?']);
+</script></body></html>
