@@ -289,7 +289,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visib
 #p{width:min(400px,calc(100vw - 32px));height:min(600px,calc(100dvh - 32px - var(--chatbot-bottom,16px)));display:flex;flex-direction:column;background:#fff;border:1.5px solid #0F2F54;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0F2F5440}
 [hidden]{display:none!important}
 header{display:flex;align-items:center;gap:10px;background:#0F2F54;color:#fff;padding:8px 8px 8px 14px}header svg{width:38px}h2{margin:0;font-size:20px;flex:1}
-#x{border:1.5px solid #6E9CCB;background:none;color:#fff;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
+#x,#b{border:1.5px solid #6E9CCB;background:none;color:#fff;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
 #log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .me{align-self:flex-end;max-width:85%;background:#0F2F54;color:#fff;border-radius:10px;padding:8px 12px}
 .a{align-self:stretch;background:#EEF2F6;border-radius:10px;padding:10px 14px}.a p{margin:0}.a .t{font-weight:600}
@@ -315,7 +315,7 @@ const JOKE = ['2026-12-31', '지게차 배터리가 회식에 안 온 이유는?
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
   const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
-  r.innerHTML = `<style>${CSS}</style><div class="w"><button id="bot" aria-label="챗봇 열기" aria-expanded="false">${BOT}<span>챗봇</span></button><section id="p" role="dialog" aria-label="챗봇" hidden><header>${BOT}<h2>챗봇</h2><button id="x">닫기</button></header><div id="log" role="log"></div><form><input aria-label="질문" placeholder="예: 280 전조 몇 개 남았어?" autocomplete="off" maxlength="200" enterkeyhint="send"><button>보내기</button></form></section></div>`;
+  r.innerHTML = `<style>${CSS}</style><div class="w"><button id="bot" aria-label="챗봇 열기" aria-expanded="false">${BOT}<span>챗봇</span></button><section id="p" role="dialog" aria-label="챗봇" hidden><header>${BOT}<h2>챗봇</h2><button id="b" hidden>뒤로</button><button id="x">닫기</button></header><div id="log" role="log"></div><form><input aria-label="질문" placeholder="예: 280 전조 몇 개 남았어?" autocomplete="off" maxlength="200" enterkeyhint="send"><button>보내기</button></form></section></div>`;
   document.body.append(host);
   const $ = s => r.querySelector(s), log = $('#log'), box = $('input');
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e };
@@ -325,9 +325,9 @@ function mount(asks = ASKS) {
     if (a.rows?.length) { const l = el('dl'); for (const [k, v, late] of a.rows) { const g = el('div', late ? 'l' : ''); g.append(el('dt', '', k), el('dd', '', v)); l.append(g) } d.append(l) }
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
     for (const x of [a.more, a.note]) if (x) d.append(el('p', 's', x)); if (a.src) d.append(el('p', 's', a.src)); log.append(d); return d };
-  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null };
+  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, past = [];
   async function ask(q) {
-    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx;
+    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; past.push([[...log.childNodes], c.last, log.scrollTop]); $('#b').hidden = false;
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
     let a, bad = false; const joke = /농담|웃긴/.test(q); try {
       const { D, L } = __bot.data();
@@ -340,7 +340,10 @@ function mount(asks = ASKS) {
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
-  const reset = () => { turn++; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  const reset = () => { turn++; past = []; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  // 뒤로: 마지막에 묻고 답한 것 하나를 지우고 그 앞 화면으로 돌아간다
+  const back = () => { const p = past.pop(); if (!p) return; turn++; busy = false; ctx = { last: p[1] }; log.replaceChildren(...p[0]); log.scrollTop = p[2]; if (!past.length) { $('#b').hidden = true; $('#x').focus() } };
+  $('#b').onclick = back;
   const toggle = on => { if (!on) reset(); $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
   $('#bot').onclick = () => toggle(true); $('#x').onclick = () => toggle(false);
   $('#p').onkeydown = e => { if (e.key === 'Escape') toggle(false) };
