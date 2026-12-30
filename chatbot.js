@@ -481,7 +481,7 @@ function game(box, el, leave) {
     const { W, H, n } = s, floor = H - 6, cols = Math.floor(W / 33), pad = (W - cols * 33) / 2 + 16, t0 = performance.now();
     const pile = [...Array(cols * 6)].map((_, i) => ({ x: pad + i % cols * 33, y: floor - 12 - Math.floor(i / cols) * 28, at: Math.floor(i / cols) * .38 + Math.random() * .35, bad: Math.random() < .25 }));
     info.textContent = '배터리가 너무 많이 쏟아집니다!';
-    const lines = [['백산산업', 30], ['지게차 게임', 22], ['', 16], [`받은 배터리 ${n}개`, 20], ['', 16], ['지게차 운전', 15], ['나', 20], ['배터리 수거', 15], ['백산산업 지게차', 20], ['만든 곳', 15], ['백산산업 챗봇', 20], ['', 16], ['끝까지 함께해 주셔서', 18], ['고맙습니다', 18]];
+    const lines = [['백산산업', 30], ['지게차 게임', 22], ['', 16], [`받은 배터리 ${n}개`, 20], ['', 16], ['지게차 운전', 15], ['나', 20], ['배터리 수거', 15], ['백산산업 지게차', 20], ['만든 사람', 15], ['김세윤', 24], ['', 16], ['끝까지 함께해 주셔서', 18], ['고맙습니다', 18]];
     const all = lines.reduce((a, l) => a + l[1] * 1.7, 0), wheel = (x, y) => { g.fillStyle = '#13263A'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#CBD5DF'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill() };
     const truck = (x, load) => { // x는 포크 끝
       const b = x - 214; rect('#0F2F54', x - 74, floor - 178, 8, 172); rect('#0F2F54', x - 66, floor - 16, 66, 6);
@@ -532,10 +532,11 @@ function mount(asks = ASKS) {
       else { if (needMold(q) || (c.last && needMold(c.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, c) }
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
-    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); // 되물은 것도 '못함'으로 적는다 if (a.help || joke) log.append(ex);
+    // 되물은 것도 '못함'으로 적는다
+    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (a.help || joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
-    // 하루에 세 번째부터 게임이 나온다. 화면을 새로 고치면 누른 횟수는 다시 센다
-    if (joke && jokes.n >= 3 && !played()) play(true);
+    // 세 번째 누를 때마다 게임이 나온다(하루 한 판). 화면을 새로 고치면 누른 횟수는 다시 센다
+    if (joke && jokes.n >= 3 && !played()) { jokes.n = 0; play(true) }
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
   const reset = () => { play(false); turn++; past = []; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
