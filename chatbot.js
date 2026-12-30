@@ -233,7 +233,8 @@ header{display:flex;align-items:center;gap:10px;background:#0F2F54;color:#fff;pa
 form{display:flex;gap:8px;padding:10px;border-top:1px solid #D5DDE5}input{flex:1;min-height:48px;border:1.5px solid #7C8A99;border-radius:6px;padding:0 12px;background:#fff}input::placeholder{color:#51606F}
 @media print{.w{display:none}}
 form button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight:700;padding:0 16px}
-@media(max-width:480px){.w{left:12px}#bot{width:72px}#bot svg{width:60px}#bot span{font-size:14px;padding:6px 10px}#p{width:calc(100vw - 24px)}}`;
+@media(max-width:800px){.w{left:8px}#bot{width:56px}#bot svg{width:46px}#bot span{font-size:14px;padding:5px 8px;margin-top:-7px}}
+@media(max-width:480px){#p{width:calc(100vw - 24px)}}`;
 
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?'];
 function mount(asks = ASKS) {
