@@ -1,6 +1,6 @@
 // 챗봇: 화면 왼쪽 아래에 떠 있는 로봇. 정해진 종류의 질문에 자료의 숫자로만 답하고, 아무것도 고치지 않는다.
 // [사용자 지시] 챗봇은 인트라넷에 절대 영향을 주지 않는다. 재고, 발주 등 어떤 것도 고치지 않고 보여 주기만 한다.
-//   쓰기 요청, 직접 통신, 저장, 화면 자료 바꾸기를 넣지 말 것
+//   쓰기 요청, 직접 통신, 저장, 화면 자료 바꾸기를 넣지 말 것. 예외는 아래 LOG(질문 기록 시트) 하나뿐이다
 // 저장소가 공개라서 이 파일에는 회사 자료를 적지 않는다. 숫자는 로그인한 화면이 내놓는 window.__bot에서 읽는다.
 //   __bot.data() = {D, L} 인트라넷 화면의 자료,  __bot.mold() = 금형 정보(mold_get) 응답
 (() => {
@@ -302,6 +302,14 @@ form button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight
 @media(max-width:800px){.w{left:8px}#bot{width:56px}#bot svg{width:46px}#bot span{font-size:14px;padding:5px 8px;margin-top:-7px}}
 @media(max-width:480px){#p{width:calc(100vw - 24px)}}`;
 
+// [사용자 허락한 단 하나의 예외] 질문과 답을 재고판과 다른 파일인 '챗봇 질문 기록' 시트에 한 줄 적는다.
+//   비어 있으면 아무것도 보내지 않는다. 다른 주소나 다른 자료를 보내지 말 것
+const LOG = '';
+function note(q, a, ok) {
+  if (!LOG) return;
+  const t = [a.text, ...(a.rows || []).map(x => `${x[0]}: ${x[1]}`), a.more, a.note].filter(Boolean).join('\n').slice(0, 1000);
+  try { fetch(LOG, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ q, a: t, ok }) }).catch(() => {}) } catch {}
+}
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?'];
 function mount(asks = ASKS) {
   const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
@@ -319,12 +327,12 @@ function mount(asks = ASKS) {
   async function ask(q) {
     q = q.trim(); if (!q || busy) return; busy = true; box.value = '';
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
-    let a; try {
+    let a, bad = false; try {
       const { D, L } = __bot.data();
       if (L.s !== 'live') a = { text: L.s === 'wait' ? '재고와 발주서를 아직 불러오는 중입니다. 잠시 뒤에 다시 물어봐 주세요.' : '지금은 새 숫자를 받지 못하고 있습니다. 인터넷을 확인하고 새로 불러온 뒤에 물어봐 주세요.' };
       else { if (needMold(q) || (ctx.last && needMold(ctx.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, ctx) }
-    } catch { a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
-    wait.remove(); say(a); if (a.help) log.append(ex);
+    } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
+    wait.remove(); say(a); note(q, a, !bad && !a.help && !/모르겠습니다/.test(a.text)); if (a.help) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
   }
   const toggle = on => { $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
