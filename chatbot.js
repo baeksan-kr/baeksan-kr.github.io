@@ -123,7 +123,7 @@ const WRITE = /(변경해|수정해|등록해|취소해|폐기해|체크해|올�
 // 같은 뜻으로 쓰는 말을 한 가지로 맞춘다
 const SAME = [[/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
 const canon = q => SAME.reduce((s, [a, b]) => s.replace(a, b), q);
-const MOLDID = /[A-Z]{3}\s*\d{5}/i, needMold = q => MOLDID.test(q) || moldWord(q);
+const MOLDID = /[A-Z]{3}\s*\d{5}/i, OUT = /나가면|나가도|가면|가도|보내면|맡기면|빠지면|없으면|고장\s*나면/, needMold = q => (OUT.test(q) && /\d\D+\d/.test(q) && /문제|괜찮|지장|돼|되나/.test(q)) || MOLDID.test(q) || moldWord(q);
 const moldWord = q => /금형|몰드|고치러|정비|수선|오래된|낡은|수리|고장|타발|shot|샷|톤수|못\s*만[드들]/i.test(q);
 
 function reply(q, D, now, ctx) {
@@ -132,9 +132,10 @@ function reply(q, D, now, ctx) {
   if (WRITE.test(q)) return { text: '챗봇은 보여 주기만 하고 숫자는 고치지 않습니다. 고칠 때는 전조 재고나 발주서 화면에서 해 주세요.' };
   q = canon(q);
   const HELP = { help: true };
-  if (/안녕|반가|고마|감사|수고|누구(야|니|세요|냐)|이름이?\s*뭐|뭐\s*할\s*수|뭘\s*할\s*수|도와|사용법|어떻게\s*(써|쓰|물어)|도움말/.test(q) && !/금형|재고|발주/.test(q)) return { text: `${/고마|감사|수고/.test(q) ? '도움이 됐다니 다행입니다.' : '저는 백산산업 챗봇입니다.'} 재고, 발주서, 조립계획, 금형을 물어보세요.`, ...HELP };
+  if (/안녕|반가|고마|감사|수고|누구(야|니|세요|냐)|이름이?\s*뭐|뭐\s*할\s*수|뭘\s*할\s*수|도와|사용법|어떻게\s*(써|쓰|물어)|도움말/.test(q) && !/금형|재고|발주/.test(q)) return { text: `${/고마|감사|수고/.test(q) ? '도움이 됐다니 다행입니다.' : '저는 백산산업 챗봇입니다.'} 재고, 발주서, 조립계획, 금형을 물어보세요.`, ...HELP, ok: true };
   if (/오늘.*(며칠|몇\s*일|무슨\s*요일|날짜)/.test(q)) return { text: `오늘은 ${show(today)}입니다.` };
-  if (/불량|거래처|고객|업체\s*전화|전화번호|연락처|주소|비밀번호|비번|월급|급여|매출|단가|가격|원가|원료|직원|날씨|생산\s*(실적|량)/.test(q)) return { text: '그 자료는 챗봇에 없습니다. 챗봇은 전조 재고, 발주서, 조립계획, 금형만 압니다.', ...HELP };
+  if (/아이디|비밀번호|비번|패스워드|암호|계정|로그인|열쇠/.test(q)) return { text: '아이디와 비밀번호는 챗봇이 알려 드릴 수 없습니다.', ok: true };
+  if (/불량|거래처|고객|업체\s*전화|전화번호|연락처|주소|월급|급여|매출|단가|가격|원가|원료|직원|날씨|생산\s*(실적|량)/.test(q)) return { text: '그 자료는 챗봇에 없습니다. 챗봇은 전조 재고, 발주서, 조립계획, 금형만 압니다.', ...HELP };
   if (/바뀐|변경된|달라진|취소된|추가된/.test(q)) return { text: '무엇이 바뀌었는지는 챗봇이 알 수 없습니다. 지금 자료만 보여 줍니다.', ...HELP };
   if (/확정/.test(q) && /임시/.test(q) && /차이|뜻|무슨\s*말|다른|달라/.test(q)) return { text: '확정은 확정 발주서로 온 것이고, 임시는 조립계획서로 미리 본 것입니다.', body: '같은 날에 둘 다 있으면 같은 물량이라 확정만 셉니다.' };
   let w = when(q, now); if (w?.bad) return { text: '없는 날짜입니다. 날짜를 다시 확인해 주세요.' };
@@ -150,6 +151,20 @@ function reply(q, D, now, ctx) {
   else if (w && !w2 && w.from < today && w.to >= today && /남은|남았/.test(r) && /발주|나가|나갈|출고/.test(r)) w = { ...w, from: today, day: w.to === today, label: `${w.label} 가운데 오늘부터 남은` };
   if (w?.day && w.from === today && !/까지/.test(q) && /만들|해야/.test(q)) { r = q.replace(w.text, ' '); w = null; wq = '' }
   r = r.replace(/(?<!뭐|무엇)부터|까지/g, ' ');
+  // '480 안장25도 280 금형 나가면 문제가 생겨?': 앞의 전조가 뒤의 금형 때문에 문제가 되는지만 답한다
+  if (D.molds && OUT.test(q) && /문제|괜찮|지장|돼|되나/.test(q) && !/\d\s*개/.test(q)) {
+    const i = q.search(OUT), pre = q.slice(0, i), post = q.slice(i).replace(OUT, ' '), sp = pre.match(/^(.*?\d.*?)\s*(?:전조)?\s*(?:도|은|는|이|가)\s+(.*\d.*)$/), A = item(post, D) || (sp && item(sp[1], D)), B = A && item(item(post, D) ? pre : sp[2], D);
+    const out = new Set(D.repairs.filter(x => /본체/.test(x.part) || !x.part).map(x => x.m)), live = D.molds.filter(m => !m.scrap && m.kind === '전조'), Bm = B ? live.filter(m => B.mold(m)) : [];
+    if (A?.hits.length && Bm.length) {
+      const makes = (m, s) => m.makes.some(x => { const [g, h] = x.toUpperCase().split('-'); return (s.group === g || s.group.replace(/^[A-Z]+/, '') === g) && (!h || !s.h || s.h === h) }), end = [...D.firm, ...D.plan].reduce((m, x) => x.date > m ? x.date : m, today);
+      const l = A.hits.map(s => { const all = live.filter(m => makes(m, s) && !out.has(m.id)), byB = Bm.filter(m => makes(m, s)), x = run(D, s, today, end); return { s, x, byB, bad: x.v < 0 && byB.length > 0 && (!all.length || (all.length === 1 && Bm.includes(all[0]))) } });
+      const bad = l.filter(y => y.bad).sort((a, b) => a.x.first < b.x.first ? -1 : 1), w0 = bad[0], short = l.filter(y => !y.bad && y.x.v < 0), yn = /문제|지장/.test(q) && !/없지|없어|없나/.test(q) ? (bad.length ? '네, ' : '아니요, ') : '';
+      (ctx.keep || ctx).last = { when: '', item: A.text.join(' '), bare: `도 ${B.text.join(' ')} 금형 수리 나가면 문제 있어` };
+      return { text: `${yn}${B.asked} 금형이 수리를 ${bad.length ? `나가면 ${jo(A.asked, '은', '는')} 문제가 됩니다.` : `나가도 ${jo(A.asked, '은', '는')} 문제없습니다.`}`,
+        body: w0 ? `${w0.byB[0].id} 금형으로 ${w0.s.label} 전조를 만드는데, 대신 만들 금형이 없습니다. 지금 있는 것만으로는 ${show(w0.x.first)} 발주부터 모자라니, 수리 보내기 전에 ${c(-w0.x.v)}를 더 만들어 두어야 합니다.` : l.every(y => !y.byB.length) ? `${B.asked} 금형으로는 ${jo(A.asked, '을', '를')} 만들지 않습니다.` : short.length ? '다른 금형으로도 만들 수 있습니다.' : `새로 만들지 않아도 ${show(end)}까지 재고로 버팁니다.`,
+        ...cut(l.map(y => [y.s.label, val(y.x.v), y.x.v < 0])), note: short.length ? `수리와 상관없이 ${short.map(y => y.s.label).join(', ')} 전조는 더 만들어야 합니다.` : '', src: `${show(end)}까지의 확정과 임시 발주를 뺀 값. ${src}` };
+    }
+  }
   const byId = (D.molds || []).filter(m => q.toUpperCase().replace(/\s/g, '').includes(m.id.toUpperCase()));
   const it = byId.length ? { id: true, asked: byId.map(m => m.id).join(', '), text: byId.map(m => m.id), hits: [], order: () => false, mold: m => byId.includes(m), models: new Set } : item(r, D), bare = (it?.text || []).reduce((s, t) => s.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' '), r);
   const rest = bare.replace(/그럼|그러면|혹시|전조|카바|[은는이가도요의?!.,\s]/g, '');
@@ -190,8 +205,9 @@ function reply(q, D, now, ctx) {
         }
       }
       if (!it) { const l = rows.filter(x => x[2]); return { text: l.length ? `수리를 나가면 바로 문제가 되는 것은 ${l.length}가지입니다. 대신 만들 금형이 없고 재고도 모자랍니다.` : `어느 금형 하나가 수리를 나가도 ${show(end)}까지는 재고로 버팁니다.`, ...cut(l), src: `금형이 하나씩 나간다고 보고 계산했습니다. ${src}` } }
+      const main = bad ? rows.filter(x => x[2] || /찾지 못함/.test(x[1])) : rows, fine = rows.length - main.length;
       return { text: bad ? `${name} 금형이 수리를 나가면 문제가 됩니다. ${show(end)}까지 모자라는 전조가 ${bad}가지 있습니다.` : `${name} 금형이 수리를 나가도 ${show(end)}까지는 문제없습니다.`,
-        body: worst ? `${worst.m.id} 금형으로 ${it.id || it.mold({ makes: [worst.t], name: '' }) ? jo(worst.t, '을', '를') : worst.t + '도'} 만드는데, 대신 만들 금형이 없습니다. ${worst.s.label} 전조는 지금 있는 것만으로는 ${show(worst.x.first)} 발주부터 모자랍니다. 수리 보내기 전에 ${c(-worst.x.v)}를 더 만들어 두어야 합니다.` : '', ...cut(rows.sort((a, b) => !!b[2] - !!a[2])), note: hit.some(m => away.has(m.id)) ? '이미 수리 나간 금형은 못 쓰는 것으로 계산했습니다.' : '', src: `그동안 새로 만들지 못한다고 보고 계산했습니다. ${src}` };
+        body: worst ? `${worst.m.id} 금형으로 ${it.id || it.mold({ makes: [worst.t], name: '' }) ? jo(worst.t, '을', '를') : worst.t + '도'} 만드는데, 대신 만들 금형이 없습니다. ${worst.s.label} 전조는 지금 있는 것만으로는 ${show(worst.x.first)} 발주부터 모자랍니다. 수리 보내기 전에 ${c(-worst.x.v)}를 더 만들어 두어야 합니다.` : '', ...cut(main.sort((a, b) => !!b[2] - !!a[2])), ...(fine ? { more: `${main.length > MAXROW ? `${main.length - MAXROW}가지 더 있습니다. ` : ''}나머지 ${fine}가지는 문제없습니다.` } : {}), note: hit.some(m => away.has(m.id)) ? '이미 수리 나간 금형은 못 쓰는 것으로 계산했습니다.' : '', src: `그동안 새로 만들지 못한다고 보고 계산했습니다. ${src}` };
     }
     if (/하나\s*(밖에|뿐|만)|대신|대체|여벌|예비/.test(q)) {
       const ts = uniq(live.filter(m => hit.includes(m) && m.kind === '전조').flatMap(m => m.makes)).filter(t => !it || it.id || it.mold({ makes: [t], name: '' })), l = ts.map(t => [t, makersOf(t)]);
@@ -307,7 +323,7 @@ function reply(q, D, now, ctx) {
     return { text: l.length ? `${w ? w.label + '에' : '올해'} ${/적게/.test(q) ? '적게' : '많이'} 나가는 전조 순서입니다. 모두 ${c(sum(a))}입니다.` : `${w ? w.label : '올해'} 자료가 없습니다.`, ...cut(l.map(([m, v]) => [m, c(v)])), src: osrc };
   }
   // 몇 개 더 나가면 / 몇 개 있으면 되는지
-  if (it && qty.length && !sort && /나가면|빠지면|발주|주문|가능|돼|되나|될까|충분/.test(bare)) {
+  if (it && qty.length && !sort && /나가면|나가도|빠지면|빠져도|괜찮|발주|주문|가능|돼|되나|될까|충분/.test(bare)) {
     if (!S.length) return { text: `${name}의 전조 재고를 찾지 못했습니다.`, src };
     const l = S.map(s => [s.label, run(D, s, today, end, qty[0]).v]);
     return { text: S.length === 1 ? l[0][1] < 0 ? `${c(qty[0])}가 더 나가면 ${c(-l[0][1])} 모자랍니다.` : `${c(qty[0])}가 더 나가도 ${c(l[0][1])} 남습니다.` : `각각 ${c(qty[0])}씩 더 나갈 때입니다.`, ...cut(l.map(([a, v]) => [a, val(v), v < 0])), src: `${show(end)}까지의 확정과 임시 발주를 뺀 값. ${src}` };
@@ -516,7 +532,7 @@ function mount(asks = ASKS) {
       else { if (needMold(q) || (c.last && needMold(c.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, c) }
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
-    wait.remove(); say(a); if (!joke) note(q, a, !bad && !a.help && !/모르겠습니다/.test(a.text)); if (a.help || joke) log.append(ex);
+    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); // 되물은 것도 '못함'으로 적는다 if (a.help || joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
     // 하루에 세 번째부터 게임이 나온다. 화면을 새로 고치면 누른 횟수는 다시 센다
     if (joke && jokes.n >= 3 && !played()) play(true);
