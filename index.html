@@ -32,7 +32,7 @@ const URL_='https://script.google.com/macros/s/AKfycbyaCJnNFIvE5RyBmr4hq2QiEnkLh
 // 2. 임시 발주서: 조립계획서 메일을 읽어 둔 시트에서 받는다
 // 3. 전조 재고와 발주서의 전구 단추: 사용법
 // 4. 발주서의 준비 완료 체크를 전조와 카바로 나누기
-// 5. 챗봇(로봇): 읽기 함수만 내놓는다. 답은 chatbot.js가 만든다
+// 5. 챗봇(로봇): 자료의 사본과 금형 읽기만 내놓는다. 쓰는 함수(call, load, *_put, update_values 등)는 절대 넘기지 않는다
 const ADD=[[
  ["['qr','생산QR','생산QR']];", "['qr','생산QR','생산QR']];const M8=()=>{if(!menu.some(m=>m[0]==='mold')){menu.splice(-1,0,['mold','금형 정보','금형']);document.documentElement.classList.add('m8')}};try{if(localStorage.getItem('baeksan-mold'))M8()}catch{}"],
  ["<template id=\"ic\">", "<template id=\"ic\"><i data-k=\"mold\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex: none\"><path d=\"M3 5h18v5H3zM3 14h18v5H3zM8 10v4M16 10v4\"><\/path><\/svg><\/i>"],
@@ -62,7 +62,7 @@ const ADD=[[
  ["return setDone(d.done);", "return setDone(d.done,d.dk);"],
  ["<\/head>", "<style>.dk{font-size:14px;color:#D0021B;font-weight:700;margin-left:4px}[aria-pressed=true]>.dk{color:#fff}<\/style><\/head>"]
 ],[
- ["const start=d=>{if(d&&d.week)", "window.__bot={data:()=>({D,L}),mold:()=>call('mold_get',{})};const start=d=>{if(d&&d.week)"],
+ ["const start=d=>{if(d&&d.week)", "window.__bot=Object.freeze({data:()=>JSON.parse(JSON.stringify({D,L})),mold:()=>call('mold_get',{})});const start=d=>{if(d&&d.week)"],
  ["<\/body>", "<style>@media(max-width:800px){body{--chatbot-bottom:74px}body::after{content:\"\";display:block;height:96px}}<\/style><script src=\"/chatbot.js?"+Date.now()+"\" charset=\"utf-8\"><\/script><script>window.Chatbot&&Chatbot.mount()<\/script><\/body>"]
 ]];
 const moldTab=h=>ADD.reduce((h,c)=>c.every(([a])=>h.split(a).length===2)?c.reduce((t,[a,b])=>t.split(a).join(b),h):h,h);

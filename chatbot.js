@@ -1,4 +1,6 @@
 // 챗봇: 화면 왼쪽 아래에 떠 있는 로봇. 정해진 종류의 질문에 자료의 숫자로만 답하고, 아무것도 고치지 않는다.
+// [사용자 지시] 챗봇은 인트라넷에 절대 영향을 주지 않는다. 재고, 발주 등 어떤 것도 고치지 않고 보여 주기만 한다.
+//   쓰기 요청, 직접 통신, 저장, 화면 자료 바꾸기를 넣지 말 것
 // 저장소가 공개라서 이 파일에는 회사 자료를 적지 않는다. 숫자는 로그인한 화면이 내놓는 window.__bot에서 읽는다.
 //   __bot.data() = {D, L} 인트라넷 화면의 자료,  __bot.mold() = 금형 정보(mold_get) 응답
 (() => {
@@ -111,7 +113,7 @@ function run(D, s, today, end, extra = 0) {
 const val = v => v < 0 ? `${c(-v)} 부족` : `${c(v)} 남음`;
 const group = (a, k) => { const m = new Map; for (const r of a) m.set(k(r), [...(m.get(k(r)) || []), r]); return [...m] };
 const pair = a => { const j = sum(a.filter(r => r.kind === '전조')), k = sum(a.filter(r => r.kind === '카바')); return !k ? c(j) : !j ? c(k) : j === k ? `각 ${c(j)}` : `전조 ${c(j)}, 카바 ${c(k)}` };
-const WRITE = /(고쳐|바꿔|더해|빼|입력해|추가해|지워|저장해|적어)\s*(줘|주|라|놔)/;
+const WRITE = /(변경해|수정해|등록해|취소해|폐기해|체크해|올려|보내|고쳐|바꿔|더해|빼|입력해|추가해|지워|저장해|적어)\s*(줘|주|라|놔)/;
 const needMold = q => /금형|오래된|낡은|수리|고장|타발|shot|샷|톤수|못\s*만드/i.test(q);
 
 function reply(q, D, now, ctx) {
