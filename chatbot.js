@@ -150,7 +150,7 @@ function output(q, D, now, { w, w2, it, name, mine, kind, r }) {
     const x = rowsOf(p.from, p.to); return x.length ? sum(x) : p.to < first || p.from > last ? null : 0;
   };
   const later = p => p.to > today ? sum(rowsOf(today < p.from ? p.from : iso(plus(now, 1)), p.to)) : 0;
-  const none = p => ({ text: `${p.label} ${nm}생산량 자료가 없습니다.`, body: it ? since && `형명별 생산량은 ${since}부터 있습니다.` : years.length ? `생산량은 ${years[0]}년부터 있습니다.` : '', src });
+  const none = p => last && p.from > last ? { text: `${p.label} ${nm}생산 계획이 아직 없습니다.`, body: last ? `계획은 ${show(last)}까지 있습니다.` : '', src } : ({ text: `${p.label} ${nm}생산량 자료가 없습니다.`, body: it ? since && `형명별 생산량은 ${since}부터 있습니다.` : years.length ? `생산량은 ${years[0]}년부터 있습니다.` : '', src });
   const pct = (a, b) => b ? ` (${a >= b ? '+' : '-'}${Math.abs((a - b) / b * 100).toFixed(1)}%)` : '', more = (a, b) => a === b ? '같습니다' : `${c(Math.abs(a - b))} ${a > b ? '많습니다' : '적습니다'}${pct(a, b)}`;
   const note = kind === '카바' ? '생산량 탭에는 전조 수량만 있습니다. 카바 수량은 "이번 달 카바 발주"처럼 물어보세요.' : it && w && w.from < iso(plus(new Date(first + 'T00:00'), -7)) && w.to >= first ? `형명별 생산량은 ${since}부터 있어서 그 뒤만 더했습니다.` : '';
   const months = k => Array.from({ length: 12 }, (_, i) => P(+k, i, i, `${i + 1}월`)), yearOf = w ? w.from.slice(0, 4) : String(y), plan = p => p.from > today ? ' (계획)' : '';
@@ -167,13 +167,14 @@ function output(q, D, now, { w, w2, it, name, mine, kind, r }) {
     }
     if (a.from < b.from) [a, b] = [b, a];
     const A = total(a), B = total(b); if (A === null || B === null) return none(A === null ? a : b);
-    const cur = !it && a.label === `${y}년` && b.label === `${y - 1}년` && now.getMonth() < 11, k = now.getMonth(), A1 = cur && total(P(y, 0, k, '')), B1 = cur && total(P(y - 1, 0, k, ''));
-    const span = k ? `1월부터 ${k + 1}월까지` : '1월만', by = cur && A1 !== null && B1 !== null; // 올해가 덜 지났으면 같은 달까지만 견준 것을 먼저 말한다
+    const k = months(y).reduce((m, p, i) => total(p) ? i : m, -1), cur = !it && a.label === `${y}년` && b.label === `${y - 1}년` && k >= 0 && k < 11, // 화면의 생산량 탭처럼 올해 계획이 있는 달까지만 견준다
+      A1 = cur && total(P(y, 0, k, '')), B1 = cur && total(P(y - 1, 0, k, ''));
+    const span = k ? `1월부터 ${k + 1}월까지` : '1월만', by = cur && A1 !== null && B1 !== null; // 올해 계획이 일부 달만 있으면 같은 달까지만 견준 것을 먼저 말한다
     return { text: by ? `${span} 견주면 생산량은 ${b.label}보다 ${a.label}에 ${more(A1, B1)}.` : `${nm}생산량은 ${b.label}보다 ${a.label}에 ${more(A, B)}.`, body: by ? `${span} ${b.label} ${c(B1)}, ${a.label} ${c(A1)}입니다. 아래는 한 해 전체입니다.` : '', rows: [[b.label, c(B)], [a.label, c(A)]], note: later(a) ? `${a.label}에는 오늘 뒤 계획 ${c(later(a))}도 들어 있습니다.` : note, src };
   }
   // 달이나 해의 순위
   const rank = /제일|가장|최고|최대|최저|최소|역대|많은|적은|높은|낮은/.test(q), few = /적|최저|최소|낮/.test(q), out = (l, what, where) => { l = l.filter(x => x[1]).sort((a, b) => few ? a[1] - b[1] : b[1] - a[1]); return { text: `${where}${nm}생산량이 제일 ${few ? '적은' : '많은'} ${what}은 ${l[0][0]}이고, ${c(l[0][1])}입니다.`.replace('해은', '해는'), ...cut(l.map(([a, v]) => [a, c(v)]), what === '달' ? '달' : what === '날' ? '일' : '해'), note, src } };
-  if (rank && /(?:많은|적은|높은|낮은|최고|최저|최대|최소|많이\s*\S*|적게\s*\S*)\s*(?:해|연도|년도|년)(?!\d)|(?:어느|무슨|몇)\s*(?:해|연도|년)/.test(q) && years.length) return out(years.map(k => [`${k}년`, total(Yr(k)) || 0]), '해', '');
+  if (rank && /(?:많은|적은|높은|낮은|최고|최저|최대|최소|많이\s*\S*|적게\s*\S*)\s*(?:해|연도|년도|년)(?!\d)|(?:어느|무슨|몇)\s*(?:해|연도|년)/.test(q) && years.length) return out(years.filter(k => !few || months(k).every(total)).map(k => [`${k}년`, total(Yr(k)) || 0]), '해', '');
   if (rank && /달|월/.test(w ? r.replace(/월요일/g, '') : q)) {
     const ys = w && !/역대/.test(q) ? [yearOf] : /역대|지금까지|전체/.test(q) ? years : [String(y)], l = ys.flatMap(k => months(k).filter(p => p.from <= today).map(p => [ys.length > 1 ? `${k}년 ${p.label}` : p.label, total(p) || 0])); if (!l.some(x => x[1])) return none(Yr(yearOf));
     return out(l, '달', ys.length > 1 ? '지금까지 ' : `${ys[0]}년에 `);
@@ -192,7 +193,7 @@ function output(q, D, now, { w, w2, it, name, mine, kind, r }) {
     return l.length ? { text: `${p.label} ${nm}한 달 평균 생산량은 ${c(Math.round(l.reduce((a, b) => a + b, 0) / l.length))}입니다.`, body: `${l.length}달을 더해 나눈 값입니다.`, note, src } : none(p);
   }
   const byYear = /연도별|년도별|해마다|매년|연간\s*추이|년별|해별/.test(q) || (!w && /전체|지금까지|역대|여태|누적/.test(q)) || (w && !w.day && w.from.slice(0, 4) !== w.to.slice(0, 4) && w.to < '9999' && !it && w.from.slice(0, 7) < iso(plus(new Date(w.to + 'T00:00'), -70)).slice(0, 7));
-  if (byYear && !it) { const ks = years.filter(k => !w || (k >= w.from.slice(0, 4) && k <= w.to.slice(0, 4)) || /별|마다|매년/.test(q)), l = ks.map(k => [k, w && w.from.slice(0, 4) !== w.to.slice(0, 4) ? total({ from: w.from > `${k}-01-01` ? w.from : `${k}-01-01`, to: w.to < `${k}-12-31` ? w.to : `${k}-12-31` }) || 0 : total(Yr(k)) || 0]); if (!l.length) return none(w || Yr(y)); return { text: `연도별 생산량입니다. 모두 더하면 ${c(l.reduce((a, x) => a + x[1], 0))}입니다.`, rows: l.map(([k, v]) => [`${k}년`, c(v)]), note, src } }
+  if (byYear && !it) { const ks = years.filter(k => !w || (k >= w.from.slice(0, 4) && k <= w.to.slice(0, 4)) || /별|마다|매년/.test(q)), l = ks.map(k => [k, w && w.from.slice(0, 4) !== w.to.slice(0, 4) ? total({ from: w.from > `${k}-01-01` ? w.from : `${k}-01-01`, to: w.to < `${k}-12-31` ? w.to : `${k}-12-31` }) || 0 : total(Yr(k)) || 0]); if (!l.length) return none(w || Yr(y)); return { text: `연도별 생산량입니다. 모두 더하면 ${c(l.reduce((a, x) => a + x[1], 0))}입니다.`, rows: l.map(([k, v]) => [`${k}년`, c(v)]), note: note || (l.some(x => +x[0] === y) && !months(y).every(total) ? `${y}년은 계획이 있는 달까지만 더했습니다.` : ''), src } }
   let p = w || Yr(y); if (/^\d+월/.test(p.label)) p = { ...p, label: `${p.from.slice(0, 4)}년 ${p.label}` }; if (p.to === '9999-12-31') p = { ...p, to: last > today ? last : today };
   const v = total(p); if (v === null) return none(p);
   const lt = later(p), a = p.from.slice(0, 7), b = p.to.slice(0, 7), l = a !== b && a.slice(0, 4) === b.slice(0, 4) ? months(a.slice(0, 4)).filter(m => m.from.slice(0, 7) >= a && m.from.slice(0, 7) <= b).map(m => [m.label + plan(m), total({ ...m, from: m.from < p.from ? p.from : m.from, to: m.to > p.to ? p.to : m.to })]).filter(x => x[1]) : group(rowsOf(p.from, p.to), x => x.model).map(([m, x]) => [m, sum(x)]).sort((x, z) => z[1] - x[1]).map(x => x);
@@ -491,10 +492,10 @@ function reply(q, D, now, ctx) {
     // 확정만, 임시만 물으면 그 발주서만 본다. 임시만 볼 때는 확정이 나온 날의 임시도 보여 준다
     const which = (/확정/.test(q) && /임시|계획/.test(q)) || /확정\s*(이|인|됐|된|났|나왔|맞)/.test(q);
     const pool = which ? orders(D, from, to).filter(inr).filter(x => x.date >= today || to < today) : sort === '확정' ? D.firm.filter(inr).sort(byDate) : sort === '임시' ? D.plan.filter(inr).map(r => ({ ...r, t: '임시' })).sort(byDate) : orders(D, from, to).filter(inr);
-    const a = pool.filter(r => mine(r) && (!kind || r.kind === kind)), lab = `${w ? w.label : '오늘부터'}${sort && !which ? ` ${sort}` : ''}`, yr = w && !w.day && D.years[w.from.slice(0, 4)];
+    const a = pool.filter(r => mine(r) && (!kind || r.kind === kind)), lab = `${w ? w.label : '오늘부터'}${sort && !which ? ` ${sort}` : ''}`, yr = w && !w.day && /-01$/.test(w.from) && ((w.to === today && !/주/.test(w.label)) || +iso(plus(new Date(w.to + 'T00:00'), 1)).slice(8) === 1) && D.years[w.from.slice(0, 4)];
     // 해나 달을 물었는데 형명별 자료가 그 앞부분에 없으면, 합계는 월별 합계로 말하고 형명별은 어디부터인지 밝힌다
     const first = [...D.firm, ...D.plan].reduce((m, r) => r.date < m ? r.date : m, '9999'), gap = w && !w.day && first < '9999' && w.from < iso(plus(new Date(first + 'T00:00'), -7)), since = gap ? `형명별 자료는 ${first.slice(0, 4)}년 ${show(first)}부터 있습니다.` : '';
-    const whole = gap && yr && !it && !sort && kind !== '카바' && w.from.slice(5) === '01-01' && (w.to.slice(5) === '12-31' || w.to === today) ? yr.reduce((x, y) => x + num(y), 0) - (w.to === today ? sum(D.plan.filter(r => r.kind === '전조' && r.date > today && r.date.slice(0, 4) === today.slice(0, 4))) : 0) : 0;
+    const whole = gap && yr && !it && !sort && kind !== '카바' && w.from.slice(0, 4) === w.to.slice(0, 4) ? yr.slice(w.from.slice(5, 7) - 1, +w.to.slice(5, 7)).reduce((x, y) => x + num(y), 0) - (w.to === today ? sum(D.plan.filter(r => r.kind === '전조' && r.date > today && r.date.slice(0, 7) === today.slice(0, 7))) : 0) : 0;
     if (!a.length) { const v = yr && !it ? w.from.slice(0, 7) === w.to.slice(0, 7) ? num(yr[+w.from.slice(5, 7) - 1]) : yr.reduce((x, y) => x + num(y), 0) : 0; const other = sort && orders(D, from, to).filter(r => mine(r) && r.t !== sort).length; if (other) return { text: `${lab} ${name ? name + ' ' : ''}발주는 없습니다. ${sort === '임시' ? '확정만 있습니다' : to < today ? '지난 날은 나간 기록만 있습니다' : '아직 임시만 있습니다'}.`, asks: [[sort === '임시' ? '확정 보기' : to < today ? '나간 기록 보기' : '임시 보기', `${w ? w.text : ''} ${it ? it.text.join(' ') : ''} ${sort === '확정' ? '임시' : '확정'} 발주`]], src: osrc }; return v ? { text: `${w.label} 전조는 모두 ${c(v)}입니다. 형명별 자료는 없습니다.`, src: '월별 합계' } : { text: `${lab} ${name ? name + ' ' : ''}발주가 없습니다.`, body: w?.day && from >= today && (x => x ? `그다음 ${name ? name + ' ' : ''}발주는 ${show(x.date)}입니다.` : '')(orders(D, from, '9999').find(x => mine(x) && x.date > from)) || since, src: osrc } }
     // 확정이야 임시야?
     if (which && to < today) return { text: `${w.label}은 이미 지난 날이라 나간 기록만 있습니다.`.replace(/([가-힣)])은 이미/, (x, k) => jo(k, '은', '는') + ' 이미'), src: osrc };
