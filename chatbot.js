@@ -1,6 +1,6 @@
 // 챗봇: 화면 왼쪽 아래에 떠 있는 로봇. 정해진 종류의 질문에 자료의 숫자로만 답하고, 아무것도 고치지 않는다.
 // [사용자 지시] 챗봇은 인트라넷에 절대 영향을 주지 않는다. 재고, 발주 등 어떤 것도 고치지 않고 보여 주기만 한다.
-//   쓰기 요청, 직접 통신, 저장, 화면 자료 바꾸기를 넣지 말 것. 예외는 아래 LOG(질문 기록 시트) 하나뿐이다
+//   쓰기 요청, 직접 통신, 저장, 화면 자료 바꾸기를 넣지 말 것. 예외는 아래 LOG(질문 기록 시트)와 게임한 날짜(DAYKEY) 둘뿐이다
 // 저장소가 공개라서 이 파일에는 회사 자료를 적지 않는다. 숫자는 로그인한 화면이 내놓는 window.__bot에서 읽는다.
 //   __bot.data() = {D, L} 인트라넷 화면의 자료,  __bot.mold() = 금형 정보(mold_get) 응답
 (() => {
@@ -414,31 +414,61 @@ function note(q, a, ok) {
 }
 // '오늘의 농담' 단추. 오늘 농담 하나만 둔다. 새 농담은 이 줄을 바꿔 쓴다: ['날짜', '물음', '답']
 const JOKE = ['2026-12-31', '지게차 배터리가 회식에 안 온 이유는?', '이미 방전돼서요.'];
-// 숨은 게임: '오늘의 농담'을 하루에 세 번 누르면 나온다. 지게차로 배터리를 받는다. 점수는 어디에도 저장하거나 보내지 않는다
-function game(box, el) {
-  const info = el('p', 'gi'), cv = el('canvas'), msg = el('div', 'gm'), g = cv.getContext('2d'); let raf = 0, best = 0, st = null;
+// 숨은 게임: '오늘의 농담'을 하루에 세 번 누르면 나온다. 지게차로 배터리를 받는다. 하루에 한 판만 한다.
+//   새로 고쳐도 한 판만 하도록 게임한 날짜 하나만 이 브라우저에 적는다(사용자 지시 '하루에 한 번'). 점수와 회사 자료는 저장하거나 보내지 않는다
+let playedOn = '';
+// 시험하는 동안은 몇 번이든 할 수 있다. 한국 시간 2026-12-31 오전 8시부터 하루 한 번
+const testing = () => Date.now() < Date.parse('2026-12-31T08:00:00+09:00');
+const DAYKEY = 'chatbot-game-day', played = () => { if (testing()) return false; try { playedOn = localStorage.getItem(DAYKEY) || playedOn } catch {} return playedOn === iso(new Date) };
+const setPlayed = () => { if (testing()) return; playedOn = iso(new Date); try { localStorage.setItem(DAYKEY, playedOn) } catch {} };
+function game(box, el, leave) {
+  const info = el('p', 'gi'), cv = el('canvas'), msg = el('div', 'gm'), g = cv.getContext('2d'); let raf = 0, st = null;
   cv.tabIndex = 0; cv.setAttribute('aria-label', '지게차 게임. 왼쪽과 오른쪽 화살표로 움직입니다'); info.setAttribute('role', 'status'); box.append(info, cv, msg);
-  const status = () => { info.textContent = `받은 배터리 ${st ? st.n : 0}개   목숨 ${st ? st.life : 3}개   최고 ${best}개` };
-  const card = (h, p, b) => { const go = el('button', '', b); go.type = 'button'; go.onclick = start; msg.replaceChildren(el('p', 't', h), ...p.map(x => el('p', '', x)), go); msg.hidden = false; go.focus() };
+  const status = () => { info.textContent = `받은 배터리 ${st ? st.n : 0}개   목숨 ${st ? st.life : 3}개` };
+  const card = (h, p, b, fn) => { const go = el('button', '', b); go.type = 'button'; go.onclick = fn; msg.replaceChildren(el('p', 't', h), ...p.map(x => el('p', '', x)), go); msg.hidden = false; go.focus() };
   const rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) };
+  const cell = (x, y, bad) => { rect('#13263A', x - 9, y - 15, 6, 5); rect('#13263A', x + 3, y - 15, 6, 5); rect(bad ? '#B3131B' : '#1F7A45', x - 15, y - 10, 30, 22); g.fillStyle = '#fff'; g.font = '700 17px sans-serif'; g.textAlign = 'center'; g.fillText(bad ? '×' : '+', x, y + 7) };
   function draw() {
     const { W, H, x, drops } = st; g.clearRect(0, 0, W, H); rect('#CBD5DF', 0, H - 6, W, 6);
-    for (const d of drops) { rect('#13263A', d.x - 9, d.y - 15, 6, 5); rect('#13263A', d.x + 3, d.y - 15, 6, 5); rect(d.bad ? '#B3131B' : '#1F7A45', d.x - 15, d.y - 10, 30, 22); g.fillStyle = '#fff'; g.font = '700 17px sans-serif'; g.textAlign = 'center'; g.fillText(d.bad ? '×' : '+', d.x, d.y + 7) }
+    for (const d of drops) cell(d.x, d.y, d.bad);
     const y = H - 6; rect('#0F2F54', x - 34, y - 42, 68, 4); rect('#0F2F54', x - 2, y - 42, 5, 32); rect('#FFD54A', x - 22, y - 26, 44, 17); rect('#0F2F54', x - 17, y - 9, 9, 9); rect('#0F2F54', x + 9, y - 9, 9, 9);
   }
   function step(now) {
-    const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 330 * dt));
-    const v = 130 + s.n * 7; s.wait -= dt;
-    if (s.wait <= 0) { s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10, bad: s.n > 2 && Math.random() < .25 }); s.wait = Math.max(.45, 1.15 - s.n * .02) }
+    const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 560 * dt));
+    s.age += dt; const v = Math.min(620, 260 + s.age * 9); s.wait -= dt; // 갈수록 빨리, 많이 떨어진다
+    if (s.wait <= 0) { for (let k = 0; k < 1 + (s.age > 15 && Math.random() < .3) + (s.age > 35 && Math.random() < .5); k++) s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10 - k * 40, bad: s.age > 4 && Math.random() < .25 }); s.wait = Math.max(.2, .85 - s.age * .016) }
     s.drops = s.drops.filter(d => { d.y += v * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { d.bad ? s.life-- : s.n++; return false } if (d.y > s.H) { if (!d.bad) s.life--; return false } return true });
-    best = Math.max(best, s.n); status(); draw();
-    if (s.life > 0) raf = requestAnimationFrame(step); else { raf = 0; card(`배터리 ${s.n}개를 받았습니다.`, [s.n >= 30 ? '지게차 달인입니다.' : s.n >= 10 ? '솜씨가 좋습니다.' : '한 번 더 해 보세요.'], '다시 하기') }
+    status(); draw();
+    if (s.life > 0) raf = requestAnimationFrame(step); else ending(s)
   }
-  function start() { const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
+  // 엔딩: 배터리가 너무 많이 쏟아져 쌓이면 백산산업 지게차가 와서 모두 거둬 가고, 크레딧이 올라간다
+  function ending(s) {
+    const { W, H, n } = s, floor = H - 6, cols = Math.floor(W / 33), pad = (W - cols * 33) / 2 + 16, t0 = performance.now();
+    const pile = [...Array(cols * 6)].map((_, i) => ({ x: pad + i % cols * 33, y: floor - 12 - Math.floor(i / cols) * 28, at: Math.floor(i / cols) * .38 + Math.random() * .35, bad: Math.random() < .25 }));
+    info.textContent = '배터리가 너무 많이 쏟아집니다!';
+    const lines = [['백산산업', 30], ['지게차 게임', 22], ['', 16], [`받은 배터리 ${n}개`, 20], ['', 16], ['지게차 운전', 15], ['나', 20], ['배터리 수거', 15], ['백산산업 지게차', 20], ['만든 곳', 15], ['백산산업 챗봇', 20], ['', 16], ['끝까지 함께해 주셔서', 18], ['고맙습니다', 18]];
+    const all = lines.reduce((a, l) => a + l[1] * 1.7, 0), wheel = (x, y) => { g.fillStyle = '#13263A'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#CBD5DF'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill() };
+    const truck = (x, load) => { // x는 포크 끝
+      const b = x - 214; rect('#0F2F54', x - 74, floor - 178, 8, 172); rect('#0F2F54', x - 66, floor - 16, 66, 6);
+      for (let i = 0; i < load; i++) cell(x - 48 + i % 2 * 32, floor - 28 - Math.floor(i / 2) * 26, false);
+      rect('#0F2F54', b + 30, floor - 138, 6, 66); rect('#0F2F54', b + 98, floor - 138, 6, 66); rect('#0F2F54', b + 24, floor - 144, 88, 8); rect('#FFD54A', b, floor - 76, 140, 58);
+      g.fillStyle = '#0F2F54'; g.font = "700 26px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; g.textAlign = 'center'; g.fillText('백산산업', b + 70, floor - 38); wheel(b + 28, floor - 15); wheel(b + 112, floor - 15) };
+    const roll = now => {
+      const e = (now - t0) / 1000; g.clearRect(0, 0, W, H); rect('#CBD5DF', 0, floor, W, 6);
+      const x = e < 3.4 ? -1 : (e - 3.4) / 4 * (W + 240); let got = 0;
+      for (const p of pile) { if (p.x < x) { got++; continue } const y = Math.min(p.y, -20 + Math.max(0, e - p.at) * 520); if (e > p.at) cell(p.x, y, p.bad) }
+      if (x > 0 && x < W + 240) { truck(x, Math.min(8, Math.ceil(got / 6))); info.textContent = '백산산업 지게차가 배터리를 거둬 갑니다.' }
+      if (e > 7) { info.textContent = '크레딧'; let y = H + 20 - (e - 7) * 85; g.textAlign = 'center'; for (const [s, z] of lines) { g.fillStyle = z < 16 ? '#51606F' : '#0F2F54'; g.font = `${z < 16 ? 400 : 700} ${z}px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; y += z * 1.7; g.fillText(s, W / 2, y) } }
+      if (e < 7 + (H + all + 40) / 85) raf = requestAnimationFrame(roll);
+      else { raf = 0; g.clearRect(0, 0, W, H); info.textContent = `받은 배터리 ${n}개`; card(`배터리 ${n}개를 받았습니다.`, [n >= 40 ? '지게차 달인입니다.' : n >= 15 ? '솜씨가 좋습니다.' : '내일은 더 받아 보세요.', testing() ? '지금은 시험 중이라 또 할 수 있습니다.' : '게임은 하루에 한 번입니다. 내일 다시 할 수 있습니다.'], testing() ? '다시 하기' : '챗봇으로 돌아가기', testing() ? start : leave) }
+    };
+    st = null; raf = requestAnimationFrame(roll);
+  }
+  function start() { if (played()) return leave(); setPlayed(); const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, age: 0, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
   const move = e => { if (st) st.x = Math.max(34, Math.min(st.W - 34, e.clientX - cv.getBoundingClientRect().left)) }; cv.onpointerdown = cv.onpointermove = move;
   const DIR = { ArrowLeft: -1, ArrowRight: 1 };
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
-  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', ['지게차를 움직여 초록 배터리를 받으세요.', '빨간 배터리는 고장 난 것이니 피하세요. 초록을 놓치거나 빨강을 받으면 목숨이 줄어듭니다.'], '시작') }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
+  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', ['지게차를 움직여 초록 배터리를 받으세요.', '빨간 배터리는 고장 난 것이니 피하세요. 초록을 놓치거나 빨강을 받으면 목숨이 줄어듭니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
 }
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
@@ -454,21 +484,21 @@ function mount(asks = ASKS) {
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
     for (const x of [a.more, a.note]) if (x) d.append(el('p', 's', x)); if (a.src) d.append(el('p', 's', a.src)); log.append(d); return d };
   let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, past = [], jokes = { day: '', n: 0 };
-  const G = game($('#g'), el), play = on => { $('#g').hidden = !on; log.hidden = $('form').hidden = on; $('h2').textContent = on ? '지게차 게임' : '챗봇'; on ? G.open() : G.stop() };
+  const G = game($('#g'), el, () => { play(false); $('#x').focus() }), play = on => { $('#g').hidden = !on; log.hidden = $('form').hidden = on; $('h2').textContent = on ? '지게차 게임' : '챗봇'; on ? G.open() : G.stop() };
   async function ask(q) {
     q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; past.push([[...log.childNodes], c.last, log.scrollTop]); $('#b').hidden = false;
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
     let a, bad = false; const joke = /농담|웃긴/.test(q); try {
       const { D, L } = __bot.data();
-      if (joke) a = { text: JOKE[1], body: JOKE[2] };
+      if (joke) { const d = iso(new Date); if (jokes.day !== d) jokes = { day: d, n: 0 }; jokes.n++; a = { text: JOKE[1], body: JOKE[2], note: jokes.n >= 3 && played() ? '오늘 게임은 이미 했습니다. 내일 다시 할 수 있습니다.' : '' } }
       else if (L.s !== 'live') a = { text: L.s === 'wait' ? '재고와 발주서를 아직 불러오는 중입니다. 잠시 뒤에 다시 물어봐 주세요.' : '지금은 새 숫자를 받지 못하고 있습니다. 인터넷을 확인하고 새로 불러온 뒤에 물어봐 주세요.' };
       else { if (needMold(q) || (c.last && needMold(c.last.bare))) if (Date.now() - Mt > 60000) { M = await __bot.mold(); if (!M?.ok) throw 0; Mt = Date.now() } a = reply(q, shape(D, L, M), new Date, c) }
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
     wait.remove(); say(a); if (!joke) note(q, a, !bad && !a.help && !/모르겠습니다/.test(a.text)); if (a.help || joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12; busy = false;
-    // 하루에 세 번째부터 게임이 나온다. 화면을 새로 고치면 다시 센다
-    if (joke) { const d = iso(new Date); if (jokes.day !== d) jokes = { day: d, n: 0 }; if (++jokes.n >= 3) play(true) }
+    // 하루에 세 번째부터 게임이 나온다. 화면을 새로 고치면 누른 횟수는 다시 센다
+    if (joke && jokes.n >= 3 && !played()) play(true);
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
   const reset = () => { play(false); turn++; past = []; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
