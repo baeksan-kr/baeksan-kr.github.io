@@ -396,8 +396,8 @@ header{display:flex;align-items:center;gap:10px;background:#0F2F54;color:#fff;pa
 .k{margin-top:10px}dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #CBD5DF}dd{margin:0;font-weight:700;text-align:right;flex:none;max-width:60%}.l dd{color:#B3131B}
 .s{font-size:14px;color:#51606F;margin-top:8px!important}
 #ex,.k{display:flex;flex-wrap:wrap;gap:8px}#ex button,.k button{border:1.5px solid #0F2F54;background:#fff;color:#0F2F54;border-radius:6px;min-height:44px;padding:6px 12px;text-align:left}
-#g{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}.gi{margin:0;padding:8px 14px;font-weight:600;border-bottom:1px solid #D5DDE5;white-space:pre-wrap}canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;outline:none}
-.gm{position:absolute;inset:50px 14px auto;background:#EEF2F6;border-radius:10px;padding:16px;display:grid;gap:8px}.gm p{margin:0}.gm .t{font-weight:700;font-size:20px}.gm button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight:700;min-height:48px;margin-top:6px}
+#g{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}.gi{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 14px;font-weight:600;border-bottom:1px solid #D5DDE5}.gi span{flex:1;white-space:pre-wrap}.gi button{flex:none;min-height:44px;border:1.5px solid #0F2F54;background:#fff;color:#0F2F54;border-radius:6px;padding:0 12px;font-weight:600}canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;outline:none}
+.gm{position:absolute;inset:62px 14px auto;background:#EEF2F6;border-radius:10px;padding:16px;display:grid;gap:8px}.gm p{margin:0}.gm .t{font-weight:700;font-size:20px}.gm button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight:700;min-height:48px;margin-top:6px}
 form{display:flex;gap:8px;padding:10px;border-top:1px solid #D5DDE5}input{flex:1;min-height:48px;border:1.5px solid #7C8A99;border-radius:6px;padding:0 12px;background:#fff}input::placeholder{color:#51606F}
 @media print{.w{display:none}}
 form button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight:700;padding:0 16px}
@@ -421,9 +421,25 @@ let playedOn = '';
 const testing = () => Date.now() < Date.parse('2026-12-31T08:00:00+09:00');
 const DAYKEY = 'chatbot-game-day', played = () => { if (testing()) return false; try { playedOn = localStorage.getItem(DAYKEY) || playedOn } catch {} return playedOn === iso(new Date) };
 const setPlayed = () => { if (testing()) return; playedOn = iso(new Date); try { localStorage.setItem(DAYKEY, playedOn) } catch {} };
+// 게임 음악: 옛날 오락실 소리로 새로 지은 가락. 음원 파일 없이 브라우저가 소리를 만든다
+const LEAD = [76, 79, 84, 79, 76, 79, 84, 88, 81, 84, 88, 84, 81, 84, 88, 84, 77, 81, 84, 81, 77, 81, 84, 89, 79, 83, 86, 83, 79, 83, 86, 91, 88, 0, 88, 86, 84, 0, 79, 0, 88, 0, 88, 86, 84, 81, 0, 0, 81, 84, 89, 88, 86, 84, 81, 84, 83, 86, 91, 86, 83, 79, 74, 79], BASS = [48, 45, 41, 43];
+function tune() {
+  let ac, vol, on = true, i = 0, at = 0;
+  const note = (m, t, len, type, v, slide) => { const o = ac.createOscillator(), a = ac.createGain(), f = 440 * 2 ** ((m - 69) / 12); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + len); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(a).connect(vol); o.start(t); o.stop(t + len) };
+  const live = () => ac && ac.state === 'running';
+  return {
+    start() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); vol = ac.createGain(); vol.connect(ac.destination) } ac.resume(); vol.gain.value = on ? 1 : 0; i = 0; at = 0 } catch { ac = null } },
+    // 화면을 그릴 때마다 불러 조금 앞의 음까지만 예약한다. 그리기가 멈추면 음악도 멈춘다
+    play(step) { if (!live()) return; if (at < ac.currentTime) at = ac.currentTime + .03; while (at < ac.currentTime + .15) { const k = i % 64, b = BASS[(k >> 3) % 4]; if (LEAD[k]) note(LEAD[k], at, step * .9, 'square', .045); note(b + (k % 2 ? 12 : 0), at, step * .8, 'triangle', .1); at += step; i++ } },
+    good() { if (live()) { note(88, ac.currentTime, .06, 'square', .06); note(95, ac.currentTime + .06, .1, 'square', .06) } },
+    bad() { if (live()) note(50, ac.currentTime, .35, 'sawtooth', .12, .4) },
+    toggle() { on = !on; if (vol) vol.gain.value = on ? 1 : 0; return on },
+    stop() { if (ac) ac.suspend() },
+  };
+}
 function game(box, el, leave) {
-  const info = el('p', 'gi'), cv = el('canvas'), msg = el('div', 'gm'), g = cv.getContext('2d'); let raf = 0, st = null;
-  cv.tabIndex = 0; cv.setAttribute('aria-label', '지게차 게임. 왼쪽과 오른쪽 화살표로 움직입니다'); info.setAttribute('role', 'status'); box.append(info, cv, msg);
+  const bar = el('div', 'gi'), info = el('span'), snd = el('button', '', '소리 끄기'), T = tune(), cv = el('canvas'), msg = el('div', 'gm'), g = cv.getContext('2d'); let raf = 0, st = null;
+  cv.tabIndex = 0; cv.setAttribute('aria-label', '지게차 게임. 왼쪽과 오른쪽 화살표로 움직입니다'); info.setAttribute('role', 'status'); snd.type = 'button'; snd.onclick = () => { snd.textContent = T.toggle() ? '소리 끄기' : '소리 켜기' }; bar.append(info, snd); box.append(bar, cv, msg);
   const HOW = matchMedia('(hover:hover)').matches ? '마우스를 좌우로 움직이거나 화살표 ← → 를 누르면 지게차가 움직입니다.' : '화면에 손가락을 대고 좌우로 움직이면 지게차가 따라옵니다.';
   const status = () => { info.textContent = `받은 배터리 ${st ? st.n : 0}개   목숨 ${st ? st.life : 3}개` };
   const card = (h, p, b, fn) => { const go = el('button', '', b); go.type = 'button'; go.onclick = fn; msg.replaceChildren(el('p', 't', h), ...p.map(x => el('p', '', x)), go); msg.hidden = false; go.focus() };
@@ -435,12 +451,12 @@ function game(box, el, leave) {
     const y = H - 6; rect('#0F2F54', x - 34, y - 42, 68, 4); rect('#0F2F54', x - 2, y - 42, 5, 32); rect('#FFD54A', x - 22, y - 26, 44, 17); rect('#0F2F54', x - 17, y - 9, 9, 9); rect('#0F2F54', x + 9, y - 9, 9, 9);
   }
   function step(now) {
-    const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 560 * dt));
+    const s = st, dt = Math.min(.05, (now - s.t) / 1000); s.t = now; T.play(Math.max(.095, .15 - s.age * .001)); s.x = Math.max(34, Math.min(s.W - 34, s.x + s.dir * 560 * dt));
     // 시작하고 3초는 조작법을 보여 주며 움직여 보게 한다
     if ((s.ready -= dt) > 0) { draw(); const F = "'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", o = Math.sin(now / 180) * 6, y = s.H - 80; g.textAlign = 'center'; g.fillStyle = '#0F2F54'; g.font = `700 72px ${F}`; g.fillText(Math.ceil(s.ready), s.W / 2, s.H * .32); g.font = `700 20px ${F}`; g.fillText(matchMedia('(hover:hover)').matches ? '마우스나 ← → 로 움직이세요' : '손가락으로 좌우로 움직이세요', s.W / 2, s.H * .32 + 44); g.font = `700 30px ${F}`; g.fillText('←', s.x - 62 - o, y + 56); g.fillText('→', s.x + 62 + o, y + 56); raf = requestAnimationFrame(step); return }
     s.age += dt; const v = Math.min(620, 260 + s.age * 9); s.wait -= dt; // 갈수록 빨리, 많이 떨어지고 빨간 배터리가 더 많이, 더 빨리 나온다. 초록은 놓쳐도 괜찮다
     if (s.wait <= 0) { for (let k = 0; k < 1 + (s.age > 15 && Math.random() < .3) + (s.age > 35 && Math.random() < .5); k++) s.drops.push({ x: 24 + Math.random() * (s.W - 48), y: -10 - k * 40, bad: s.age > 3 && Math.random() < Math.min(.8, .25 + s.age * .013) }); s.wait = Math.max(.2, .85 - s.age * .016) }
-    s.drops = s.drops.filter(d => { d.y += v * (d.bad ? Math.min(1.5, 1 + s.age * .012) : 1) * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { d.bad ? s.life-- : s.n++; return false } return d.y <= s.H + 20 });
+    s.drops = s.drops.filter(d => { d.y += v * (d.bad ? Math.min(1.5, 1 + s.age * .012) : 1) * dt; if (d.y > s.H - 56 && d.y < s.H - 26 && Math.abs(d.x - s.x) < 46) { if (d.bad) { s.life--; T.bad() } else { s.n++; T.good() } return false } return d.y <= s.H + 20 });
     status(); draw();
     if (s.life > 0) raf = requestAnimationFrame(step); else ending(s)
   }
@@ -458,22 +474,22 @@ function game(box, el, leave) {
       g.fillStyle = '#0F2F54'; g.font = "700 26px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; g.textAlign = 'center'; g.fillText('백산산업', b + 70, floor - 38); wheel(b + 28, floor - 15); wheel(b + 112, floor - 15) };
     const CAP = '열심히 일합시다!', cap = y => { g.font = "700 26px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; const w = g.measureText(CAP).width + 36; rect('#0F2F54', (W - w) / 2, y - 34, w, 50); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(CAP, W / 2, y) }, rolled = 7 + (H + all + 40) / 85;
     const roll = now => {
-      const e = (now - t0) / 1000; g.clearRect(0, 0, W, H); rect('#CBD5DF', 0, floor, W, 6);
+      const e = (now - t0) / 1000; T.play(.19); g.clearRect(0, 0, W, H); rect('#CBD5DF', 0, floor, W, 6);
       const x = e < 3.4 ? -1 : (e - 3.4) / 4 * (W + 240); let got = 0;
       for (const p of pile) { if (p.x < x) { got++; continue } const y = Math.min(p.y, -20 + Math.max(0, e - p.at) * 520); if (e > p.at) cell(p.x, y, p.bad) }
       if (x > 0 && x < W + 240) { truck(x, Math.min(8, Math.ceil(got / 6))); info.textContent = '백산산업 지게차가 배터리를 거둬 갑니다.'; cap(H * .3) }
       if (e > 7) { info.textContent = '크레딧'; let y = H + 20 - (e - 7) * 85; g.textAlign = 'center'; for (const [s, z] of lines) { g.fillStyle = z < 16 ? '#51606F' : '#0F2F54'; g.font = `${z < 16 ? 400 : 700} ${z}px 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; y += z * 1.7; g.fillText(s, W / 2, y) } }
       if (e > rolled) cap(H / 2); // 자막을 한 번 더 띄우고 끝낸다
       if (e < rolled + 3) raf = requestAnimationFrame(roll);
-      else { raf = 0; g.clearRect(0, 0, W, H); info.textContent = `받은 배터리 ${n}개`; card(`배터리 ${n}개를 받았습니다.`, [n >= 40 ? '지게차 달인입니다.' : n >= 15 ? '솜씨가 좋습니다.' : '내일은 더 받아 보세요.', testing() ? '지금은 시험 중이라 또 할 수 있습니다.' : '게임은 하루에 한 번입니다. 내일 다시 할 수 있습니다.'], testing() ? '다시 하기' : '챗봇으로 돌아가기', testing() ? start : leave) }
+      else { raf = 0; T.stop(); g.clearRect(0, 0, W, H); info.textContent = `받은 배터리 ${n}개`; card(`배터리 ${n}개를 받았습니다.`, [n >= 40 ? '지게차 달인입니다.' : n >= 15 ? '솜씨가 좋습니다.' : '내일은 더 받아 보세요.', testing() ? '지금은 시험 중이라 또 할 수 있습니다.' : '게임은 하루에 한 번입니다. 내일 다시 할 수 있습니다.'], testing() ? '다시 하기' : '챗봇으로 돌아가기', testing() ? start : leave) }
     };
     st = null; raf = requestAnimationFrame(roll);
   }
-  function start() { if (played()) return leave(); setPlayed(); const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, age: 0, ready: 3, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
+  function start() { if (played()) return leave(); setPlayed(); T.start(); const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cancelAnimationFrame(raf); st = { W, H, x: W / 2, dir: 0, n: 0, life: 3, age: 0, ready: 3, wait: .3, drops: [], t: performance.now() }; msg.hidden = true; cv.focus(); raf = requestAnimationFrame(step) }
   const move = e => { if (st) st.x = Math.max(34, Math.min(st.W - 34, e.clientX - cv.getBoundingClientRect().left)) }; cv.onpointerdown = cv.onpointermove = move;
   const DIR = { ArrowLeft: -1, ArrowRight: 1 };
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
-  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 빨강을 받으면 목숨이 줄어듭니다. 초록은 놓쳐도 괜찮습니다.', '갈수록 빨간 배터리가 더 많이, 더 빨리 떨어집니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null } };
+  return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 빨강을 받으면 목숨이 줄어듭니다. 초록은 놓쳐도 괜찮습니다.', '갈수록 빨간 배터리가 더 많이, 더 빨리 떨어집니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null; T.stop() } };
 }
 const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
 function mount(asks = ASKS) {
