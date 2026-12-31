@@ -76,6 +76,13 @@ const ADD=[[
 ],[
  ["const start=d=>{if(d&&d.week)", "window.__bot=Object.freeze({data:()=>JSON.parse(JSON.stringify({D,L})),mold:()=>call('mold_get',{})});const start=d=>{if(d&&d.week)"],
  ["<\/body>", "<style>@media(max-width:800px){body{--chatbot-bottom:74px}body::after{content:\"\";display:block;height:96px}}<\/style><script src=\"/chatbot.js?"+Date.now()+"\" charset=\"utf-8\"><\/script><script>window.Chatbot&&Chatbot.mount()<\/script><\/body>"]
+],[
+ // 정보 탭: 사용자 지시로 잠가 둔다. 저장소가 공개라 여기에 내용을 넣지 않는다
+ ["menu.splice(-1,0,['mold','금형 정보','금형'])", "menu.splice(-1,0,['mold','금형 정보','금형'],['info','정보','정보'])"],
+ ["<template id=\"ic\">", "<template id=\"ic\"><i data-k=\"info\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex: none\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"1.5\"><\/rect><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5\"><\/path><\/svg><\/i>"],
+ ["mold:'금형 목록과 수리',", "mold:'금형 목록과 수리',info:'잠겨 있습니다',"],
+ ["V.mold=()=>{", "V.info=()=>{$('h').textContent='정보';$('sub').textContent='';$('top').innerHTML='';$('body').innerHTML='<div id=\"lock\"><svg aria-hidden=\"true\" width=\"72\" height=\"72\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex: none\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"1.5\"><\/rect><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5\"><\/path><\/svg><h2>잠겨 있습니다<\/h2><p>아직 열지 않은 탭입니다.<\/p><\/div>'};V.mold=()=>{"],
+ ["<\/head>", "<style>#lock{display:grid;justify-items:center;gap:12px;text-align:center;padding:72px 16px;color:var(--navy)}#lock h2{margin:8px 0 0;font-size:26px}#lock p{margin:0;font-size:18px;color:var(--mute)}.m8 .tabs{grid-template-columns:repeat(9,minmax(0,1fr))!important}.m8 .tabs a{font-size:11.5px!important;letter-spacing:-.4px}@media(min-width:801px){.m8 .tl a{grid-column:span 5!important}.m8 .tl a:nth-child(-n+2){grid-column:span 15!important}}@media(max-width:800px){.m8 .tl a:last-child{grid-column:1/-1!important;min-height:0!important}}<\/style><\/head>"]
 ]];
 const moldTab=h=>ADD.reduce((h,c)=>c.every(([a])=>h.split(a).length===2)?c.reduce((t,[a,b])=>t.split(a).join(b),h):h,h);
 const open=async({token,key})=>{const o=await(await fetch('data.json',{cache:'no-cache'})).json(),k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']);
