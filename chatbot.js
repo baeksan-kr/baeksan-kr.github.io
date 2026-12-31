@@ -133,7 +133,7 @@ const group = (a, k) => { const m = new Map; for (const r of a) m.set(k(r), [...
 const pair = a => { const j = sum(a.filter(r => r.kind === '전조')), k = sum(a.filter(r => r.kind === '카바')); return !k ? c(j) : !j ? c(k) : j === k ? `각 ${c(j)}` : `전조 ${c(j)}, 카바 ${c(k)}` };
 const WRITE = /(변경해|수정해|등록해|취소해|폐기해|체크해|올려|보내|고쳐|바꿔|더해|빼|입력해|추가해|지워|저장해|적어)\s*(줘|주|라|놔)/;
 // 같은 뜻으로 쓰는 말을 한 가지로 맞춘다
-const SAME = [[/수리\s*(?:를|을)?\s*(?:들어갈|들어가는|맡길|갈|나갈)(?=\s|거|것|금형|$)|수리(?:는|를|을)?\s*언제\s*(?:나가|들어가|가)(?![가-힣]*[았갔])/g, '수리 보낼'], [/(?:발주\s*)?(?:아직\s*)?(?<!(?:제일|가장)\s*)(?:(?:안|못)\s*나간|(?:출고|출하)\s*안\s*(?:된|한)|미\s*출고(?:된)?|나갈\s*(?:거|것|게)\s*(?:뭐\s*)?남(?:은|았어))(?:\s*(?:발주|거|것|게))?(?!\s*금형)/g, '남은 발주'], [/(?<!(?:제일|가장)\s*)안\s*나가는\s*(?=거|것|게|전조|형명)/g, '제일 안 나가는 '], [/(^|[^\d])(2\d)년(?!\s*(?:넘|이상|지난|지났|된|동안|전(?!조)|치))/g, '$120$2년'], [/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/생산\s*일정/g, '생산 계획'], [/언제\s*생산\S*|생산(?:은|을)?\s*언제\s*\S*/g, '생산 계획'], [/품번|제품\s*번호/g, '코드'], [/우선\s*순위/g, '뭐부터 만들어야'], [/인기\s*(?:많은|있는)/g, '제일 많이 나가는'], [/재질/g, '원자재'], [/캐비티/g, 'cavity'], [/(?:싸|사)이클\s*타임/g, 'CT'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
+const SAME = [[/(?:곧|거의|다)\s*(?:떨어질|떨어져\s*가는)(?=\s|거|것|전조)/g, '부족한'], [/수리\s*(?:를|을)?\s*(?:들어갈|들어가는|맡길|갈|나갈)(?=\s|거|것|금형|$)|수리(?:는|를|을)?\s*언제\s*(?:나가|들어가|가)(?![가-힣]*[았갔])/g, '수리 보낼'], [/(?:발주\s*)?(?:아직\s*)?(?<!(?:제일|가장)\s*)(?:(?:안|못)\s*나간|(?:출고|출하)\s*안\s*(?:된|한)|미\s*출고(?:된)?|나갈\s*(?:거|것|게)\s*(?:뭐\s*)?남(?:은|았어))(?:\s*(?:발주|거|것|게))?(?!\s*금형)/g, '남은 발주'], [/(?<!(?:제일|가장)\s*)안\s*나가는\s*(?=거|것|게|전조|형명)/g, '제일 안 나가는 '], [/(^|[^\d])(2\d)년(?!\s*(?:넘|이상|지난|지났|된|동안|전(?!조)|치))/g, '$120$2년'], [/몰드/g, '금형'], [/케이스/g, '전조'], [/커버/g, '카바'], [/고치러|수선|정비|보수/g, '수리'], [/딸리|딸려|모지라|빵꾸|펑크|얼마\s*안\s*남|거의\s*없|별로\s*없/g, '부족'], [/잔량|잔고|보유량?/g, '재고'], [/출하|납품|선적|납기/g, '출고'], [/오더/g, '발주'], [/생산\s*일정/g, '생산 계획'], [/언제\s*생산\S*|생산(?:은|을)?\s*언제\s*\S*/g, '생산 계획'], [/품번|제품\s*번호/g, '코드'], [/우선\s*순위/g, '뭐부터 만들어야'], [/인기\s*(?:많은|있는)/g, '제일 많이 나가는'], [/재질/g, '원자재'], [/캐비티/g, 'cavity'], [/(?:싸|사)이클\s*타임/g, 'CT'], [/뽑아야|뽑을|사출해야|사출할/g, '만들어야'], [/(제일|가장)?\s*급한\s*(거|것|게|건)/g, '뭐부터 만들어야']];
 // 질문을 읽기 전에 다듬는다: 앞뒤에 붙은 말, 오타, 줄임말, 말끝. 뜻은 바꾸지 않는다
 const NUMK = '공일이삼사오육칠팔구', TIDY = [[/[ㄱ-ㅎㅏ-ㅣ!^;…]+|~+(?=\s*$)/g, ' '], [/(\d\s*일?|요일)\s*~\s*(?=\d|[월화수목금토일]요일)/g, '$1부터 '], [/^\s*(?:(?:저기요?|저|혹시|그런데|근데|그럼\s*혹시|아니|음+|챗봇아|챗봇|봇아|로봇아|야)[\s,.]+)+/, ''], [/(?<![가-힣])혹시\s+/g, ''],
   [/제고(?=\s|$|[는은가이를도량]|현황|수량|몇|제|젤|다|전)/g, '재고'], [/발[쥬즈]|밝주/g, '발주'], [/금[영헝]|급형/g, '금형'], [/생산[랑냥]/g, '생산량'], [/전죠/g, '전조'], [/카버/g, '카바'], [/(?<![가-힣])젤(?=\s|[가-힣])|(?<=재고|금형|발주)젤(?=\s|[가-힣])/g, '제일'], [/(?<![가-힣])꺼(?=\s|$|[는은가이를?])/g, '거'], [/됬/g, '됐'],
@@ -285,7 +285,7 @@ const checked = (D, d, kind, plan) => { const code = { 전조: ['MDV99997', 'MDV
 // 적힌 생산날짜: 그 출고일이나 그보다 앞선 가장 가까운 출고일에 적힌 값(발주서 화면과 같은 방법)
 const stamped = (D, code, d) => { for (const src of [D.prod, D.old]) { const k = Object.keys(src).filter(x => x <= d && src[x]?.[code]).sort().pop(); if (k) return src[k][code] } return '' };
 
-function reply(q, D, now, ctx) {
+function read(q, D, now, ctx) {
   q = q.replace(/(?:지지난|저저번|전전)\s*주/g, '지지난 주').replace(/담\s*주|차주/g, '다음 주').replace(/금주/g, '이번 주').replace(/담\s*달|내달/g, '다음 달').replace(/금월/g, '이번 달');
   const today = iso(now), src = `전조 재고판, ${D.at || today} 기준`, msrc = '금형 정보', osrc = '확정 발주서와 임시 발주서';
   if (WRITE.test(q)) return { text: '챗봇은 보여 주기만 하고 숫자는 고치지 않습니다. 고칠 때는 전조 재고나 발주서 화면에서 해 주세요.' };
@@ -337,7 +337,7 @@ function reply(q, D, now, ctx) {
     }
   }
   // 나머지도 보여줘: 바로 앞 답을 줄이지 않고 다시 보여 준다
-  if (ctx.last && !w && /^(그럼\s*)?(나머지|더|모두|전부|다|전체)\s*(것|거)?\s*(도|를|는)?\s*(다|더|모두|전부)?\s*(보여\s*줘|보여|알려\s*줘|볼래|보기|뭐야|있어|줘)?[?.\s]*$/.test(q)) { const l = ctx.last; maxRow = 200; try { return reply(`${l.when} ${l.item} ${l.bare}`, D, now, { last: null, keep: ctx }) } finally { maxRow = MAXROW } }
+  if (ctx.last && !w && /^(그럼\s*)?(나머지|더|모두|전부|다|전체)\s*(것|거)?\s*(도|를|는)?\s*(다|더|모두|전부)?\s*(보여\s*줘|보여|알려\s*줘|볼래|보기|뭐야|있어|줘)?[?.\s]*$/.test(q)) { const l = ctx.last; maxRow = 200; try { return read(`${l.when} ${l.item} ${l.bare}`, D, now, { last: null, keep: ctx }) } finally { maxRow = MAXROW } }
   if (/금형/.test(q) && D.molds) {
     const T = q.match(/(\d{3,4})\s*톤/), N = q.match(/(?:타발수?|shot|샷)\D*(\d+)\s*만|(\d+)\s*만\s*(?:번|회|타|샷|shot)/i), who = /만든|만들|제작/.test(q) && uniq(D.molds.map(m => m.maker).filter(x => x && x.length > 1)).find(x => q.replace(/\s/g, '').includes(x.replace(/\s/g, '')));
     const n = N && (N[1] || N[2]) * 10000, up = !/이하|미만|안\s*넘|아래/.test(q), a = D.molds.filter(m => !m.scrap && (T ? num(String(m.ton).replace(/\D/g, '')) === +T[1] : N ? m.shot && (up ? m.shot >= n : m.shot < n) : who && m.maker === who));
@@ -352,12 +352,12 @@ function reply(q, D, now, ctx) {
   const sort = /확정/.test(q) !== /임시|계획/.test(q) ? (/확정/.test(q) ? '확정' : '임시') : '';
   if (ctx.last && (!rest ? it || w || /전조|카바/.test(q) : sort && !rest.replace(/확정|임시|계획|발주|서|만/g, ''))  && !(w && sort)) {
     const l = ctx.last, k = q.match(/전조|카바/); let b = l.bare; if (k) b = b.replace(/전조|카바/g, '') + ' ' + k[0]; if (sort) b = b.replace(/확정|임시|계획/g, '') + ` ${sort} 발주`;
-    return reply(`${w ? w.text : l.when} ${it ? it.text.join(' ') : l.item} ${b}`, D, now, { last: null, keep: ctx });
+    return read(`${w ? w.text : l.when} ${it ? it.text.join(' ') : l.item} ${b}`, D, now, { last: null, keep: ctx });
   }
   // 그게 왜 문제야: 바로 앞에 물은 것의 이유를 말한다
   const why = /왜|이유|어째서|문제|부족한\s*게\s*뭐/.test(q) && !/많|늘|줄|안\s*나/.test(q);
   if (why && !it && !w && ctx.last?.item && !rest.replace(/그게|그거|그건|그런데|근데|어째서|이유|문제|부족|모자|뭐|무슨|어떤|왜|라고|냐고|냐|야|돼|되|한|게|거|건|지|데|라|고|있|없|어|그/g, '')) {
-    const l = ctx.last; return reply(needMold(l.bare) && /수리|고장|없으면|빠지면/.test(l.bare) ? `${l.when} ${l.item} ${l.bare}` : `${l.when} ${l.item} 왜 부족해`, D, now, { last: null, keep: ctx });
+    const l = ctx.last; return read(needMold(l.bare) && /수리|고장|없으면|빠지면/.test(l.bare) ? `${l.when} ${l.item} ${l.bare}` : `${l.when} ${l.item} 왜 부족해`, D, now, { last: null, keep: ctx });
   }
   const save = { when: wq, item: it ? it.text.join(' ') : '', bare }; (ctx.keep || ctx).last = save;
   const name = it ? it.asked : '', mine = r => !it || it.order(r), S = it ? it.hits : D.stock, kind = /카바/.test(q) && /전조/.test(q) ? '' : /카바/.test(q) ? '카바' : /전조/.test(q) ? '전조' : '';
@@ -519,7 +519,7 @@ function reply(q, D, now, ctx) {
     if (a.from < b.from) [a, b] = [a, b]; const [n, o] = a.from > b.from ? [a, b] : [b, a], A = past(n.from, n.to), B = past(o.from, o.to);
     if (!A.length || !B.length) return { text: `${!A.length ? n.label : o.label} 형명별 자료가 없어서 견줄 수 없습니다.`, src: osrc };
     const diff = uniq([...A, ...B].map(r => r.model)).map(m => [m, sum(A.filter(r => r.model === m)) - sum(B.filter(r => r.model === m))]), less = /적|줄/.test(q), l = diff.filter(x => less ? x[1] < 0 : x[1] > 0).sort((x, y) => less ? x[1] - y[1] : y[1] - x[1]);
-    return { text: `전조 합계는 ${o.label} ${c(sum(B))}, ${n.label} ${c(sum(A))}입니다. ${o.label}보다 ${n.label}에 ${less ? '적은' : '많은'} 형명은 ${l.length}가지입니다.`, ...cut(l.map(x => [x[0], `${c(Math.abs(x[1]))} ${less ? '적음' : '많음'}`])), src: `${osrc}${n.to >= today ? '. 아직 안 나간 계획도 들어 있습니다' : ''}` };
+    return { text: `${name ? name + ' ' : ''}전조 합계는 ${o.label} ${c(sum(B))}, ${n.label} ${c(sum(A))}입니다. ${o.label}보다 ${n.label}에 ${less ? '적은' : '많은'} 형명은 ${l.length}가지입니다.`, ...cut(l.map(x => [x[0], `${c(Math.abs(x[1]))} ${less ? '적음' : '많음'}`])), src: `${osrc}${n.to >= today ? '. 아직 안 나간 계획도 들어 있습니다' : ''}` };
   }
   if ((/제일|가장|순서/.test(q) || (!it && /많은|많이/.test(q) && !qty.length)) && /재고|남/.test(q) && !/발주|나가/.test(q)) {
     const few = /적|없/.test(q), l = [...S].sort((x, y) => (left(x) - left(y)) * (few ? 1 : -1));
@@ -606,6 +606,53 @@ function reply(q, D, now, ctx) {
   (ctx.keep || ctx).last = ctx.keep ? ctx.keep.last : null;
   if (it) { const n = it.text.join(' '); return { text: `${name}의 무엇이 궁금하세요?`, asks: [[`남은 재고`, `${n} 전조 몇 개 남았어?`], ['나갈 날짜', `${n} 언제 나가?`], ['금형', `${n} 금형은 뭐가 있어?`]] } }
   return { text: '그 질문은 아직 모르겠습니다. 이렇게 물어봐 주세요.', help: true };
+}
+// ---------- 모르면 모른다고 한다 (사용자 지시: 틀린 답을 말하지 말고 모르겠다고 할 것) ----------
+// 아는 낱말로 다 읽히지 않는 질문에는 답하지 않는다. 모르는 말을 빼고 답하면 틀린 답이 되기 때문이다
+const KNOWN = new Set(`재고 전조 카바 커버 케이스 금형 몰드 발주 발주서 주문 주문서 출고 출하 납품 납기 선적 생산 생산량 생산날짜 생산일정 생산실적 실적 계획 계획서 조립 조립계획 조립계획서 일정 수출 내수 수리 정비 보수 수선 고장 고치 고친 고칠 고쳐 고쳤 고침 코드 품번 형명 모델 제품 물건 품목 기종 종류 가지 배터리 지게차 안장 높이 원자재 재질 캐비티 싸이클타임 사이클타임 싸이클 사이클 타임 등급 자산 자산번호 번호 부품 타발 타발수 한계 기준 수명 톤수 샷수 기록 이력 정보 상태 업체 제작 제작업체 제작일 라벨 목록 현황 내역 리스트 상황 자료 숫자 수량 물량 개수 총수량 남은수량 잔량 잔고 보유 보유량 합계 전체 전부 모두 누적 평균 월평균 연평균 일평균 최고 최저 최대 최소 순위 순서 추이 비교 대비 차이 증감 비율 표 그래프
+오늘 내일 어제 모레 그제 그저께 글피 금일 명일 익일 전일 이번 다음 다다음 지난 지지난 저번 다음번 금주 차주 내주 전주 금월 익월 차월 전월 내달 담달 담주 이달 올해 작년 재작년 내년 금년 전년 전년도 지난해 새해 연말 연초 월말 월초 주말 평일 매일 매주 매달 매년 해마다 하루 이틀 일주일 보름 한달 두달 세달 상반기 하반기 반기 분기 초순 중순 하순 이맘때 요맘때 최근 요즘 지금 현재 여태 이제 이미 벌써 아직 앞으로 나중 먼저 마지막 처음 며칠 언제 언제쯤 요일 월요일 화요일 수요일 목요일 금요일 토요일 일요일 월별 연도별 년도별 달별 날짜 날짜별 요일별 일별 연도 년도 연간 월간 주간 역대 보통 평소 대략
+부족 모자라 모자란 모자랄 모자람 모자랐 충분 넉넉 여유 괜찮 바닥 떨어져 떨어지 떨어진 떨어질 떨어졌 버텨 버티 버틸 딸리 딸려 모지라 마이너스 많이 많은 많아 많고 많았 많지 적게 적은 적어 적고 높은 낮은 얼마 얼마나 얼마치 제일 가장 넘는 넘은 넘게 넘었 넘어 이상 이하 미만 초과 아래 밑으로 이내 급한 급하 급해 빠른 빨리 늦은 오래된 오래 낡은 최신 새것 새거 예비 여벌 대신 대체 하나 하나밖에 둘다 둘중 하나뿐
+나가 나간 나갈 나갔 나감 나갑 나갈까 나온 나오 나올 나와 나왔 들어가 들어간 들어갈 들어갔 들어오 들어온 들어올 들어와 들어왔 돌아오 돌아온 돌아올 돌아와 돌아왔 보내 보낸 보낼 보냈 맡기 맡긴 맡길 맡겨 맡겼 남아 남은 남을 남는 남았 남음 남지 남나 남냐 남겨 남습 만들 만드 만든 만듦 찍어 찍은 찍을 찍었 찍는 찍고 찍나 사출 뽑아 뽑은 뽑을 뽑았 만약 내보내 빠지 빠진 빠져 끝나 끝난 끝내 끝났 바꾸 바꿔 바꿀 바뀌 바뀐 바뀜 수정 변경 추가 취소 삭제 지워 등록 더하 빼줘 적는 적으 적은거 적힌 적었 안적은 누르 눌러 확인 체크 준비 완료 인쇄 출력 다운 엑셀 새로고침 불러오 업데이트 최신화 갱신 배포 배포일 도착 필요 가능 불가능 예정 예정인 확정 임시 폐기 폐기한 새로 다시 자세히 나머지 문제 이유 영향 우선 우선순위 인기 잘나가 바쁜 한가 한가한 쉬는 비는 없는 없이 없어 없나 없지 없었 없으 없음 있는 있어 있나 있지 있을 있으 있었 있음 있습 필요한 해당 사용 쓰는 쓰고 쓰나 쓰여 쓰이 같이 같은 같아 각각 따로 섞여 다른 달라 틀린 틀려 틀렸 틀리 안맞 맞아 맞는 맞나 맞지 맞춰
+둘 어때 어떠 이렇게 저렇게 그렇게 이런 저런 그런 무엇 뭐야 뭐부터 뭐가 뭐뭐 뭔가 뭔데 뭔지 무슨 어떤 어느 어디 어디서 어디로 어디에 어떻게 어떡 어째서 누가 누구 얼마야 몇개 몇가지 몇톤 몇번 몇월 몇일 몇년 몇건 몇종 몇벌 몇달 몇주 몇이 그날 그때 그거 그건 그게 그것 이거 이건 이게 이것 저거 그럼 그러면 그런데 그리고 근데 혹시 저기 여기 우리 회사 우리회사 백산 산업 챗봇 로봇 진짜 정말 그냥 일단 알려 알려줘 보여 보여줘 말해 말해줘 가르쳐 찾아 찾아줘 찾는 찾을 찾고 궁금 궁금해 볼래 볼까 보고 보는 보면 보자 봐줘 뽑아줘 정리 정리해 합쳐 합친 더한 합해 나눠 별로 거의 정도 이름 의미 뜻이 방법 사용법 계산 표로 그래프로 문의 이후 이전 사이 중에 가운데 순으로 순번 동안 기간 전에 뒤에 후에 말까지 초까지 요약 간추려 브리핑 중요한 중요 할일 안녕 안녕하세요 고마워 감사 수고 반가 도와 도움말 농담 웃긴 심심 게임 시간 당장 추정 예상 예측 불러 기억 표시 정상 수리비 사용중 작업 해야 하면 되면 그만큼 이만큼 만큼 계속 매번 자주 가끔 총합 총량 총계 이번달 이번주 다음달 다음주 지난달 지난주 저번달 저번주 만들어진 생겨 생기 생긴 생길 생겼 늘었 늘어 늘어난 늘고 줄었 줄어 줄어든 줄고 예전 받을 받은 받는 받아 받았 바닥난 미출고 고장난 경우 나면 화면 탭 버튼 단추 재고판 구글시트 시트 사백 삼백 이백 오백 백 천 만`.split(/\s+/));
+const ONE = new Set([...'날달해주월일년개톤번건거것게걸뭐몇왜총더덜못안다또꼭잘좀첫새그이저때곳데수말초중뒤후전내표뜻법봐써쓴쓸와온올갈간갔가할한함하돼된될되됐됨있없좋줘오곧딱각샷점분천백만쯤별낼볼본남순적많째했왔봤모둘']), TAIL = new Set(`은 는 이 가 을 를 의 에 도 만 로 와 과 랑 나 요 야 냐 니 지 죠 임 들 뿐 고 면 서 까 네 데 래 게 거 것 건 걸 음 다 어 아 해 했 하 한 할 함 되 된 될 돼 됐 됨 던 줘 주 줄 세 있 없 겠 져 진 졌 질 인 일 써 쓰 쓴 라 자 며 든 였 았 었 십 시 습 입 까 보 봐 볼 별 씩 쯤 대 군 구 개 월 년 톤 번 짜 리 때 날 달 중 기 째 분 간 치 순 호 급 못 안 좀 더 와 왔 오 온 올 갔 갈 간 놔 둬 두 려 렴 렵 엔 에는 에서 으로 까지 부터 보다 마다 처럼 대로 이랑 하고 짜리 정도 밖에 입니까 습니까 습니다 합니까 됩니까 합니다 주세요 할까 될까 인가요 인가 인지 인데 예요 에요 이에요 는데 는지 나요 가요 건가 던데 거야 거지 거든 같은데 같아 이나 라도 라고 려고 려면 어야 아야 해야 해줘 해서 하면 하는 하기 하나 하니 하지 합 됩 갑 옵 봅 씨 님`.split(/\s+/));
+// 낱말이 아는 글자로만 되어 보여도 뜻이 다른 것, 자료에 없는 것
+const NOTHERE = /가로|세로|안전|수주|안내|전시|주간\s*회의|몇\s*(?:시|분|명|사람|층|대|판|박스|줄)(?!간|기|\s*(?:기준|자료))|시간당|작업\s*시간|몇\s*시간|호기|사출기|반품|도착|야간|말고|빼고|제외|아닌\s*(?:거|것|게|전조|카바|형명)|않은\s*(?:거|것|게|전조)|못\s*쓰|안\s*쓰는|덜\s*(?:만들|생산)|계획\s*(?:보다|대비)|대비\s*실적|얼마\s*받|누가(?!.*(?:만[들든]|제작))|생산\S*\s*완료|걸려|걸리|하면\s*알려|\d\s*(?:년|달|개월|주)\s*(?:뒤|후)|금형.*하루|하루.*금형/;
+function strange(q, D) {
+  let s = q; for (const m of D.molds || []) for (const x of [m.maker]) if (x && x.length > 1) s = s.split(x).join('금형'); for (const x of D.repairs || []) if (x.shop) s = s.split(x.shop).join(' ');
+  s = s.replace(/몇\s*시(?=\s*(?:기준|자료))/g, '언제');
+  const no = s.match(NOTHERE); if (no) return no[0].trim();
+  for (const m of s.matchAll(/[가-힣]+/g)) { const x = m[0], n = x.length, num = /[\dA-Za-z)\/.]\s?$/.test(s.slice(0, m.index)) && !/\s$/.test(s.slice(0, m.index)) || (/\d\s$/.test(s.slice(0, m.index)));
+    // 0 처음, 1 긴 낱말이나 숫자 뒤, 2 한 글자 낱말 뒤
+    const ok = Array.from({ length: n + 1 }, () => [false, false, false]); ok[0][num ? 1 : 0] = true; let far = 0;
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) if (ok[i][k]) for (let j = i + 1; j <= Math.min(n, i + 6); j++) { const w = x.slice(i, j); let to = -1; if (j - i > 1 && KNOWN.has(w)) to = 1; else if (k && TAIL.has(w)) to = k; else if (j - i === 1 && k < 2 && ONE.has(w)) to = 2; if (to >= 0) { ok[j][to] = true; far = Math.max(far, j) } }
+    if (!ok[n].some(Boolean)) return x; }
+  return '';
+}
+// 답이 물은 것을 정말 말하고 있는지 본다. 형명, 카바, 날짜, 금형, 생산량을 물었는데 답에 없으면 못 믿는다
+function missed(q, a, D, now) {
+  const said = [a.text, a.body, a.note].filter(Boolean).join(' '), t = [a.text, a.body, a.note, a.src, ...(a.rows || []).flat()].filter(x => typeof x === 'string').join(' ').toUpperCase(), has = re => re.test(t);
+  const y = now.getFullYear(), p = q.replace(/재작년/g, `${y - 2}년`).replace(/작년|지난\s*해|전년(?:도)?/g, `${y - 1}년`).replace(/올해|금년|올\s*한\s*해/g, `${y}년`).replace(/내년/g, `${y + 1}년`).replace(/(20\d\d)\s*년\s*도/g, '$1년'), w = when(canon(p), now), num1 = n => new RegExp(`(?<!\\d)0*${n}(?!\\d)`);
+  let left0 = canon(p).toUpperCase(); if (w?.text) left0 = left0.replace(w.text.toUpperCase(), ' '); const w2 = when(left0, now); if (w2?.text) left0 = left0.replace(w2.text.toUpperCase(), ' ');
+  const it = item(left0, D);
+  const lone = it && it.text.filter(x => /\d/.test(x) && !/^M[CD]V/i.test(x)).map(x => (x.match(/\d+/g) || []).pop()).find(x => !t.includes(x)); if (lone) return lone;
+  // 숫자와 영어 낱말도 답에 나와야 한다. 날짜에 든 것은 뺀다
+  const flat = t.replace(/,/g, ''); for (const x of left0.replace(/M[CD]V\d+/g, ' ').replace(/,/g, '').match(/\d+/g) || []) if (+x && !num1(+x).test(flat)) return x;
+  for (const x of left0.match(/[A-Z]{2,}/g) || []) if (!/^(VC[A-Z]*|M[CD]V|QR|PDF|CT|SHOT|CAVITY|VS|GIFU|MM|ZS|WD|PLUS)$/.test(x) && !t.includes(x)) return x;
+  if (/들어[온왔]|입고/.test(q) && !/금형|수리|발주|어떻게/.test(q) && !/들어[온왔]|입고|들어오/.test(said)) return q.match(/들어[온왔]\S*|입고\S*/)[0];
+  // 물은 조건이 답에 나오지 않으면 그 조건을 빼먹은 답이다
+  for (const [ask, say] of [[/카바|커버/, /카바/], [/수출/, /수출/], [/내수/, /내수/], [/확정/, /확정|이미 지난|임시입니다/], [/임시/, /임시|이미 지난|모두 확정|계획대로/], [/폐기/, /폐기/], [/코드|품번/, /코드/], [/톤수?/, /톤/], [/높이/, /높이|전조/], [/수리/, /수리|타발/], [/준비/, /준비/], [/제일|가장|최고|최저|최대|최소/, /제일|가장|순서|많이|적게|먼저|마지막|수명|돌아|문제|버팁니다/], [/부족|모자라|모자란/, /부족|모자|이만큼|보다 적|떨어지|이하/], [/실적/, /생산/], [/바닥|떨어[져질진]/, /떨어|남은수량|부족|모자/]]) { const m = q.match(ask); if (m && !say.test(said + ' ' + (a.rows || []).flat().join(' '))) return m[0] }
+  if (/(오래된|새로\s*(만든|온)|새\s*(전조|카바))/.test(q) && /재고|전조|카바|발주/.test(q) && !/금형/.test(q)) return q.match(/오래된|새로|새/)[0];
+  if (/금형|몰드/.test(q) && !has(/금형|SHOT|타발|수리/)) return '금형';
+  if (/생산량|생산\s*실적/.test(q) && !has(/생산|조립계획/)) return '생산량';
+  if (w && !w.bad && !t.includes(w.text.trim().toUpperCase()) && !t.includes(w.label.toUpperCase()) && !has(/\d+월|\d{4}년|주\(|오늘|어제|재고는 자료에|모두 확정|이미 지난/)) return w.text.trim();
+  if (/평균/.test(q) && !has(/평균/)) return '평균';
+  if (/왜|이유/.test(q) && !/왜|이유|부족|모자|새로 불러|적혀 있지|나갈|수리/.test(said) && !(/부족|모자/.test(q) && /남은수량/.test(said))) return '왜';
+  return '';
+}
+function reply(q, D, now, ctx) {
+  const a = read(q, D, now, ctx); if ((a.help && !/같이 적어/.test(a.text)) || a.ok || /모르겠습니다|자료에 없습니다|챗봇에 없습니다|없는 날짜/.test(a.text) || /챗봇은 보여 주기만/.test(a.text)) return a;
+  const s = tidy(q), odd = strange(s, D), gap = odd ? '' : missed(s, a, D, now); if (!odd && (!gap || /궁금하세요|볼까요|못했습니다|맞는 금형이 없습니다|자료가 없습니다|같이 적어/.test(a.text) || (/없습니다|않습니다/.test(a.text) && !a.rows?.length) || /사용법/.test(a.src || ''))) return a;
+  ctx.last = null; const x = odd || gap; return { text: '그 질문은 아직 모르겠습니다.', body: odd ? `"${x}"${/[가-힣]$/.test(x) && (x.charCodeAt(x.length - 1) - 0xac00) % 28 ? '이라는' : '라는'} 말을 알아듣지 못했습니다. 틀린 답을 드리지 않으려고 답하지 않았습니다.` : `"${x}"에 맞는 답을 찾지 못했습니다. 틀린 답을 드리지 않으려고 답하지 않았습니다.`, help: true };
 }
 
 const BOT = '<svg viewBox="0 0 96 100" aria-hidden="true"><path d="M48 20V11" stroke="#0F2F54" stroke-width="5"/><circle cx="48" cy="9" r="7" fill="#FFD54A" stroke="#0F2F54" stroke-width="3"/><rect x="3" y="40" width="12" height="24" rx="5" fill="#6E9CCB" stroke="#0F2F54" stroke-width="3"/><rect x="81" y="40" width="12" height="24" rx="5" fill="#6E9CCB" stroke="#0F2F54" stroke-width="3"/><rect x="11" y="20" width="74" height="62" rx="18" fill="#fff" stroke="#0F2F54" stroke-width="4"/><rect x="20" y="32" width="56" height="37" rx="12" fill="#0F2F54"/><g class="eye" fill="#8FD0FF"><circle cx="37" cy="47" r="5.5"/><circle cx="59" cy="47" r="5.5"/></g><path d="M40 58q8 6 16 0" fill="none" stroke="#8FD0FF" stroke-width="3.5" stroke-linecap="round"/><path d="M32 82h32l5 15H27z" fill="#6E9CCB" stroke="#0F2F54" stroke-width="3" stroke-linejoin="round"/></svg>';

@@ -85,7 +85,7 @@ const STYLE = {
   나요: q => q.replace(/있어$/, '있나요').replace(/나가$/, '나가나요').replace(/야$/, '인가요').replace(/해$/, '하나요').replace(/돼$/, '되나요').replace(/았어$/, '았나요').replace(/었어$/, '었나요').replace(/갔어$/, '갔나요').replace(/했어$/, '했나요'),
   음슴: q => q.replace(/뭐야$/, '뭐임').replace(/개야$/, '개임').replace(/있어$/, '있음').replace(/나가$/, '나감').replace(/해$/, '함').replace(/돼$/, '됨').replace(/([았었갔했])어$/, '$1음'),
   ㅋㅋ: q => q + ' ㅋㅋ', 줄임표: q => q + '..', 부탁: q => /[거것]$/.test(q) || /(재고|발주|생산량|금형|코드|톤수|기록)$/.test(q) ? q + ' 보여주세요' : q + ' 알려주세요',
-  챗봇아: q => '챗봇아 ' + q, 거를것: q => q.replace(/ 거(?= |$)/g, ' 것'), 거를꺼: q => q.replace(/거(?= |$)/g, '꺼'), 돼되: q => q.replace(/돼/g, '되').replace(/됐/g, '됬'), 몇개: q => q.replace(/몇 개/g, '몇개').replace(/뭐 /g, '모 '), 오타: q => q.replace('재고', '제고').replace('금형', '금영').replace('발주', '발쥬').replace('생산량', '생산랑'),
+  챗봇아: q => '챗봇아 ' + q, 거를것: q => q.replace(/ 거(?= |$)/g, ' 것'), 거를꺼: q => q.replace(/거(?= |$)/g, '꺼'), 돼되: q => q.replace(/돼/g, '되').replace(/됐/g, '됬'), 몇개: q => q.replace(/몇 개/g, '몇개').replace(/(?<!뭐)뭐 /g, '모 '), 오타: q => q.replace('재고', '제고').replace('금형', '금영').replace('발주', '발쥬').replace('생산량', '생산랑'),
 };
 const key = q => { const a = Chatbot.reply(q, X, NOW, { last: null }); return [a.text, (a.rows || []).map(r => r.slice(0, 2).join(' ')).join('|')].join(' // ') };
 let all = 0, bad = 0; const seen = new Set;
