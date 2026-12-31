@@ -564,7 +564,7 @@ function read(q, D, now, ctx) {
     return { text: l.length ? `${name} 코드입니다. 전조, 카바 순서입니다.` : `${name} 코드를 찾지 못했습니다.`, ...cut(l), src: '코드표' };
   }
   if (!w && !it && /^\s*(이미\s*)?(발주\s*)?(이미\s*)?나간\s*(발주|거|것)?\s*(뭐|있|보여|알려|[은는?]|$)/.test(q)) return { text: '언제 나간 것을 볼까요?', asks: [['이번 주', '이번 주 나간 거'], ['이번 달', '이번 달 나간 거'], ['지난달', '지난달 나간 거']] };
-  if (!w && !it && !sort && !plan && /나가|나갈|나갔|발주|언제|출고/.test(q) && q.replace(/발주|출고|나가|나갈|나갔|앞으로|오늘|전조|카바|언제|뭐|무엇|있|없|어|몇|개|전부|모두|다|전체|목록|보여|줘|알려|얼마|총|합계|수량|남|예정|[서은는이가야요의를을좀거것들지금나니\s?!.,]/g, '')) return { text: '그 질문은 아직 모르겠습니다. 이렇게 물어봐 주세요.', ...HELP };
+  if (!w && !it && !sort && !plan && /나가|나갈|나갔|발주|언제|출고/.test(q) && q.replace(/발주|출고|나가|나갈|나갔|앞으로|오늘|전조|카바|언제|뭐|무엇|있|없|어|몇|개|전부|모두|다|전체|목록|보여|줘|알려|얼마|총|합계|수량|남|예정|[서은는이가야요의를을좀거것들지금나니\s?!.,]/g, '')) return { text: '그 질문은 아직 모르겠습니다.', body: '이렇게 물어봐 주세요. 예: 280 전조 몇 개 남았어? 이번 주 뭐 나가?', ...HELP };
   if (w || plan || /나가|나갈|나갔|발주|언제|출고|확정/.test(q)) {
     if (w && w.to < today && /남은\s*발주/.test(q)) return { text: `${w.label} 발주가 실제로 나갔는지는 자료에 적혀 있지 않습니다. 날짜가 지난 발주는 나간 것으로 봅니다.`, asks: [['그때 발주 보기', `${w.text} ${it ? it.text.join(' ') : ''} 발주`], ['오늘부터 남은 발주', '남은 발주']], src: osrc };
     const from = w ? w.from : today, to = w ? w.to : '9999-12-31', inr = r => r.date >= from && r.date <= to && (!w?.parts || w.parts.some(p => r.date >= p[0] && r.date <= p[1])), byDate = (x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0;
@@ -605,7 +605,7 @@ function read(q, D, now, ctx) {
   }
   (ctx.keep || ctx).last = ctx.keep ? ctx.keep.last : null;
   if (it) { const n = it.text.join(' '); return { text: `${name}의 무엇이 궁금하세요?`, asks: [[`남은 재고`, `${n} 전조 몇 개 남았어?`], ['나갈 날짜', `${n} 언제 나가?`], ['금형', `${n} 금형은 뭐가 있어?`]] } }
-  return { text: '그 질문은 아직 모르겠습니다. 이렇게 물어봐 주세요.', help: true };
+  return { text: '그 질문은 아직 모르겠습니다.', body: '이렇게 물어봐 주세요. 예: 280 전조 몇 개 남았어? 이번 주 뭐 나가?', help: true };
 }
 // ---------- 모르면 모른다고 한다 (사용자 지시: 틀린 답을 말하지 말고 모르겠다고 할 것) ----------
 // 아는 낱말로 다 읽히지 않는 질문에는 답하지 않는다. 모르는 말을 빼고 답하면 틀린 답이 되기 때문이다
@@ -733,7 +733,7 @@ header{display:flex;align-items:center;gap:10px;background:#0F2F54;color:#fff;pa
 .a{align-self:stretch;background:#EEF2F6;border-radius:10px;padding:10px 14px}.a p{margin:0}.a .t{font-weight:600}
 .k{margin-top:10px}dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #CBD5DF}dd{margin:0;font-weight:700;text-align:right;flex:none;max-width:60%}.l dd{color:#B3131B}
 .s{font-size:14px;color:#51606F;margin-top:8px!important}
-#ex,.k{display:flex;flex-wrap:wrap;gap:8px}#ex button,.k button{border:1.5px solid #0F2F54;background:#fff;color:#0F2F54;border-radius:6px;min-height:44px;padding:6px 12px;text-align:left}
+.k{display:flex;flex-wrap:wrap;gap:8px}.k button{border:1.5px solid #0F2F54;background:#fff;color:#0F2F54;border-radius:6px;min-height:44px;padding:6px 12px;text-align:left}
 #g{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}.gi{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 14px;font-weight:600;border-bottom:1px solid #D5DDE5}.gi span{flex:1;white-space:pre-wrap}.gi button{flex:none;min-height:44px;border:1.5px solid #0F2F54;background:#fff;color:#0F2F54;border-radius:6px;padding:0 12px;font-weight:600}canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;outline:none}
 .gm{position:absolute;inset:62px 14px auto;background:#EEF2F6;border-radius:10px;padding:16px;display:grid;gap:8px}.gm p{margin:0}.gm .t{font-weight:700;font-size:20px}.gm button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight:700;min-height:48px;margin-top:6px}
 form{display:flex;gap:8px;padding:10px;border-top:1px solid #D5DDE5}input{flex:1;min-height:48px;border:1.5px solid #7C8A99;border-radius:6px;padding:0 12px;background:#fff}input::placeholder{color:#51606F}
@@ -829,15 +829,15 @@ function game(box, el, leave) {
   cv.onkeydown = e => { if (st && DIR[e.key]) { st.dir = DIR[e.key]; e.preventDefault(); e.stopPropagation() } }; cv.onkeyup = e => { if (st && DIR[e.key] === st.dir) st.dir = 0 }; cv.onblur = () => { if (st) st.dir = 0 };
   return { open() { st = null; status(); g.clearRect(0, 0, cv.width, cv.height); card('숨은 게임을 찾았습니다!', [`조작법: ${HOW}`, '초록 배터리는 받고, 고장 난 빨간 배터리는 피하세요. 빨강을 받으면 목숨이 줄어듭니다. 초록은 놓쳐도 괜찮습니다.', '갈수록 빨간 배터리가 더 많이, 더 빨리 떨어집니다.', '목숨은 3개이고, 하루에 한 번만 할 수 있습니다.'], '시작', start) }, stop() { cancelAnimationFrame(raf); raf = 0; st = null; T.stop() } };
 }
-const ASKS = ['부족한 거 뭐야?', '뭐부터 만들어야 해?', '이번 주 뭐 나가?', '이번 달 생산량은?', '280 금형은 뭐가 있어?', '280 금형 수리 가면 문제 있어?', '지난달보다 많이 나가는 건?', '오늘의 농담'];
-function mount(asks = ASKS) {
+// 첫 화면에는 오늘의 농담 칸만 둔다(사용자 지시)
+const FIRST = '●인트라넷 탭에 있는 것들은 전부 답변가능 합니다●';
+function mount() {
   const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
   r.innerHTML = `<style>${CSS}</style><div class="w"><button id="bot" aria-label="챗봇 열기" aria-expanded="false">${BOT}<span>챗봇</span></button><section id="p" role="dialog" aria-label="챗봇" hidden><header>${BOT}<h2>챗봇</h2><button id="b" hidden>뒤로</button><button id="x">닫기</button></header><div id="log" role="log"></div><div id="g" hidden></div><form><input aria-label="질문" placeholder="예: 280 전조 몇 개 남았어?" autocomplete="off" maxlength="200" enterkeyhint="send"><button>보내기</button></form></section></div>`;
   document.body.append(host);
   const $ = s => r.querySelector(s), log = $('#log'), box = $('input');
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e };
-  const ex = el('div'); ex.id = 'ex';
-  for (const q of asks) { const b = el('button', '', q); b.type = 'button'; b.onclick = () => ask(q); ex.append(b) }
+  const ex = el('div', 'k'); { const b = el('button', '', '오늘의 농담'); b.type = 'button'; b.onclick = () => ask('오늘의 농담'); ex.append(b) }
   const say = a => { const d = el('div', 'a'); d.append(el('p', 't', a.text)); if (a.body) d.append(el('p', '', a.body));
     if (a.rows?.length) { const l = el('dl'); for (const [k, v, late] of a.rows) { const g = el('div', late ? 'l' : ''); g.append(el('dt', '', k), el('dd', '', v)); l.append(g) } d.append(l) }
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
@@ -856,14 +856,14 @@ function mount(asks = ASKS) {
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
     // 되물은 것도 '못함'으로 적는다
-    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (a.help || joke) log.append(ex);
+    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12;
     // 숨은 게임: 농담을 누를 때마다 단톡방처럼 3, 2, 1이 뜨고, 1을 잠깐 보여 준 뒤 게임이 나온다(하루 한 판). 화면을 새로 고치면 다시 3부터 센다
     if (joke && jokes.n >= 3 && !played()) { jokes.n = 0; await new Promise(f => setTimeout(f, 900)); if (my !== turn) return; play(true) }
     busy = false;
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
-  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: '재고, 발주서, 조립계획, 생산량, 금형을 물어보세요.' }); log.append(ex); log.scrollTop = 0 };
+  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: FIRST }); log.append(ex); log.scrollTop = 0 };
   // 뒤로: 묻던 중이든 게임 중이든 바로 챗봇 첫 화면으로 간다
   const home = () => { reset(); $('#x').focus() };
   $('#b').onclick = home;
