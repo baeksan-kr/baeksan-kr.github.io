@@ -33,6 +33,10 @@ for (const [q, ...w] of [['26년 생산량', f(S(years[2026]))], ['작년 생산
   ['올해 몇 개 나갔어', f(add('2026-01-01', '2026-12-31'))], ['280 지난달 몇 개 나갔어', f(add('2026-11-01', '2026-11-30', of280))], ['다음 달 수출', f(add('2027-01-01', '2027-01-31', r => r[2]))], ['280 안장25 재고', f(D.stock[1][3] - D.stock[1][4])], ['재고 총 몇 개야', f(S(D.stock.map(s => s[3] - s[4])))], ['다음 주 발주', f(add('2027-01-04', '2027-01-10'))]]) {
   const a = Chatbot.reply(q, X, NOW, { last: null }), s = [a.text, a.body, ...(a.rows || []).flat()].join(' '), miss = w.filter(v => !new RegExp(`(^|[^\\d,])${v}`).test(s)); all++; if (miss.length) { bad++; console.log('✗ ', `[숫자] ${q}: ${miss} 이어야 하는데\n      ${s.slice(0, 200)}`) }
 }
+// 남는 수: 지금 있는 총수량에서 그날까지 나갈 것만 뺀다. '나머지'는 줄이지 않고 다 보여 준다
+if (!process.env.DAY) { const left1 = d => c0(D.stock[0][3] - add('2026-12-31', d, r => ['VCF280', 'VCF280M'].includes(r[0]))), c0 = v => v.toLocaleString('ko-KR') + '개';
+  for (const [q, d] of [['내일 나가면 280 484 몇 개 남아', '2027-01-01'], ['1월 5일 280 484 재고', '2027-01-05'], ['1월 20일에 280 484 몇 개 남아', '2027-01-20'], ['1월 29일에 280 484 몇 개 남아', '2027-01-29']]) { const a = Chatbot.reply(q, X, NOW, { last: null }); all++; if (!a.rows?.some(r => r[1].startsWith(left1(d)))) { bad++; console.log('✗ ', `[남는 수] ${q}: ${left1(d)} 이어야 하는데 ${JSON.stringify(a.rows)}`) } }
+  const k = { last: null }, a = Chatbot.reply('이번 달 발주', X, NOW, k), b = Chatbot.reply('나머지도 보여줘', X, NOW, k), e = Chatbot.reply('다음 달 발주', X, NOW, k); all++; if (!(a.rows.length === 8 && b.rows.length > 8 && !b.more && e.rows.length === 8)) { bad++; console.log('✗  [나머지]') } }
 // 형명별 자료가 11월 26일부터만 있을 때: 나간 수량은 월 합계로 답해야 한다
 { const Y = Chatbot.shape({ ...D, days: Object.fromEntries(Object.entries(days).filter(([d]) => d >= '2026-11-26')) }, { s: 'live', at: '가짜' }, M);
   for (const [q, v] of [['올해 몇 개 나갔어', f(S(years[2026]))], ['지난달 몇 개 나갔어', f(years[2026][10])], ['3월에 몇 개 나갔어', f(years[2026][2])]]) { const a = Chatbot.reply(q, Y, NOW, { last: null }); all++; if (!a.text.includes(v)) { bad++; console.log('✗ ', `[일부 자료] ${q}: ${v} 이어야 하는데 ${a.text}`) } } }
