@@ -710,17 +710,62 @@ function chat(q, now, ctx) {
 // "고마워 그럼 480은"처럼 인사 뒤에 물은 것이 있으면 그것만 남긴다
 function peel(q) { const w = q.trim().split(/\s+/); for (let i = Math.min(w.length - 1, 4); i > 0; i--) { const rest = w.slice(i).join(' '); if (PEEL.test(chatKind(w.slice(0, i).join(' '))) && !/^(개|가지|번|달|시|명)(?![가-힣]{2})/.test(rest)) return rest } return q }
 // ---------- 정보 탭 쓰는 법 안내 ----------
-// 정보 탭은 비밀번호로 잠겨 있다. 챗봇은 그 안의 내용을 읽지 않고, 어디를 눌러 보는지만 알려 준다
+// 정보 탭은 비밀번호로 잠겨 있다. 정보 탭을 물으면 먼저 비밀번호를 적게 하고, 맞아야 답한다(사용자 지시)
 const INFO_AT = /정보\s*(?:탭|칸|화면|메뉴|창|페이지)|점검\s*표|지적\s*(?:사항|받|건수|당|된|내용|은|이|을|$)|개선\s*대책|(?<!재고\s*)실사(?!용)|연도별\s*(?:지적|칸|탭)|자료\s*(?:폴더|칸|탭)/;
 const INFO_FILE = /(?:파일|자료|서류|문서|사진|엑셀(?!로)|피디에프|pdf|양식)\S*\s*(?:은|는|을|를)?\s*(?:어디\S*|어떻게|안|못|왜|다시|새로)?\s*(?:올리|올려|올릴|올라|업로드|내려\s*받|다운|받는|받아|받을|지우|지워|삭제)|업로드|올릴\s*수\s*있는\s*(?:파일|자료|사진)|파일\s*(?:크기|용량|종류)/i;
 const INFO_MORE = /올리|올려|올릴|올라|업로드|내려\s*받|다운|받는|받아|받을|받지|지우|지워|삭제|미리\s*보기|비번|비밀번호|잠[겨금기]|막혔|용량|크기|몇\s*메가|부서|상태|있음|안\s*[돼되열]|안열|못\s*열|양식|개인\s*정보|월급/;
-function info(q, ctx) {
-  const on = ctx.info; ctx.info = false;
+// ---------- 비밀번호를 넣은 뒤: 정보 탭의 목록을 보고 답한다 (사용자 지시) ----------
+// 맞는 비밀번호를 넣었을 때만 __bot.open이 사본을 준다. 챗봇은 비밀번호와 열쇠를 갖고 있지 않고, 닫거나 10분이 지나면 사본도 지운다
+const IST = ['있음', '일부만', '옛 사진만', '자료 없음'], BOXTIME = 6e5;
+function shapeBox(r) {
+  const ups = (r.ups || []).map(u => ({ k: u[4], name: u[1], date: String(u[3] || '').slice(0, 10), dept: u[5] || '' })), of = k => ups.filter(u => u.k === k).map(u => u.name);
+  const old = new Set((r.conf?.years || []).flatMap(y => [...(y[2] || []), ...(y[3] || [])])); // 정보 탭처럼 연도별 칸에 있는 파일은 자료 폴더에서 뺀다
+  return { t: Date.now(), ups: ups.sort((a, b) => a.date < b.date ? 1 : -1),
+    rows: (r.conf?.rows || []).flatMap(([g, l]) => l.map(x => ({ g, n: x.n, t: x.t || '', c: x.c || '', d: x.d || '', s: IST[r.marks?.[x.n] ?? x.s] || '', away: !!x.x, files: [...of(x.n), ...(x.f || []).map(f => f[1])] }))),
+    years: (r.conf?.years || []).map(y => ({ y: String(y[0]), n: String(y[1] ?? ''), a: [...of(`y${y[0]}a`), ...(y[2] || [])], b: [...of(`y${y[0]}b`), ...(y[3] || [])], m: y[4] || '' })),
+    files: (r.files || []).filter(f => f[5] || !old.has(f[1])).map(f => ({ name: f[1], date: String(f[4] || '').slice(0, 10) })) };
+}
+const INFO_HOW = /어떻게|방법|(?:하|보|올리|받|지우|바꾸|쓰)는\s*법|안\s*(?:올라|돼|되|올려)|못\s*올|올려\s*도|올릴\s*수|지우|지워|삭제|비번|비밀번호|잠[겨금기]|크기|용량|종류|바꾸|바꿔|미리\s*보기|내려\s*받|다운/;
+const INFO_SKIP = /현황|정보|탭|칸|화면|점검표|점검|실사|준비|서류|자료|파일|폴더|상태|연도별|지적사항|지적|개선대책|사진|양식|있어요?|있나요?|있니|있는|있지|없어요?|없는|없나|뭐야|뭐예요|뭐|무엇|무슨|어디|어떤|보여줘|보여|알려줘|알려|찾아줘|찾아|말해줘|해줘|목록|전부|모두|관련|관한|대해|에서|그거|그럼|우리|회사|해야|하는|올린|올라온|최근|됐어|되어|했어|몇|건이야|건|개/g;
+const squash = s => s.replace(/[\s.,?!~()[\]·_\-/]/g, '').toLowerCase();
+function inside(q, box, now, on) {
+  if (INFO_HOW.test(q)) return null;
+  const src = '정보 탭', nm = s => s.replace(/\.[^.]+$/, ''), md = d => d ? `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : '', none = text => ({ text, src }), Y = now.getFullYear();
+  const yr = q.match(/(20\d\d)|(?<!\d)(\d\d)\s*년/), y = /재작년/.test(q) ? Y - 2 : /작년|지난\s*해/.test(q) ? Y - 1 : /올해|금년/.test(q) ? Y : yr ? +(yr[1] || '20' + yr[2]) : 0;
+  const aboutYear = /지적|개선\s*대책|연도별/.test(q) || (on === '연도별 지적사항' && y);
+  if (/누가|최근|마지막|새로/.test(q) && /올[리린려라]/.test(q)) return box.ups.length ? { text: '최근에 올린 순서입니다.', ...cut(box.ups.map(u => [nm(u.name), `${md(u.date)}${u.dept ? ' ' + u.dept : ''}`])), src } : none('점검표와 연도별 칸에 새로 올린 파일이 없습니다.');
+  if (aboutYear) {
+    const has = (l, m) => l.length ? `파일 ${l.length}개` : m || '없음';
+    if (y) { const r = box.years.find(r => r.y === String(y)); return r ? { text: `${y}년 지적사항입니다.`, rows: [['지적 건수', r.n || '적혀 있지 않음'], ['지적사항', has(r.a, '')], ['개선대책', has(r.b, r.m), !r.b.length]], note: '자세한 내용은 파일 안에 있습니다. 정보 탭의 "연도별 지적사항" 칸에서 "미리 보기"를 누르세요.', src } : none(`${y}년 지적사항은 정보 탭에 없습니다.`) }
+    const l = /없|안\s*낸|빠진/.test(q) ? box.years.filter(r => !(/개선/.test(q) ? r.b : /지적사항/.test(q) ? r.a : [...r.a, ...r.b]).length) : box.years;
+    return l.length ? { text: l === box.years ? '연도별 지적사항입니다.' : `${/개선/.test(q) ? '개선대책' : '지적사항'} 파일이 없는 해는 ${l.length}개입니다.`, ...cut(l.map(r => [`${r.y}년`, `${r.n || '건수 없음'}${r.b.length ? '' : ', 개선대책 ' + (r.m || '없음')}`])), src } : none('파일이 없는 해가 없습니다.');
+  }
+  const mine = box.rows.filter(r => r.s), line = r => [`${r.n}. ${r.t}`, r.away ? '회사에 따로 보관' : r.s || (r.files.length ? `파일 ${r.files.length}개` : '파일 없음'), r.s === IST[3]];
+  // 이름을 댄 것은 그 줄을 찾아 준다
+  const words = q.replace(INFO_SKIP, ' ').replace(/[?!.,~"']/g, ' ').split(/\s+/).map(w => w.length > 2 ? w.replace(/(?:으로|에는|은|는|이|가|을|를|의|도|만|요)$/, '') : w).filter(w => w.length > 1), whole = box.rows.filter(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t)));
+  const hit = whole.length ? whole : words.length ? box.rows.filter(r => words.every(w => squash(r.g + r.t + r.c + r.d + r.files.join('')).includes(squash(w)))) : [], files = words.length ? box.files.filter(f => words.every(w => squash(f.name).includes(squash(w)))) : [];
+  if (hit.length === 1) { const r = hit[0]; return { text: `${r.n}. ${r.t}`, rows: [...(r.s ? [['상태', r.s, r.s === IST[3]]] : []), ...(r.c ? [['확인할 것', r.c]] : []), ...(r.d ? [['준비할 서류', r.d]] : []), [r.away ? '보관' : '파일', r.away ? '회사에 따로 보관' : r.files.length ? r.files.map(nm).join(', ') : '없음']], src } }
+  const st = /자료\s*없|서류\s*없|없는|안\s*[된한]|빠진|부족|모자|남은|못\s*한/.test(q) ? IST[3] : /일부/.test(q) ? IST[1] : /옛/.test(q) ? IST[2] : /있는|다\s*된|끝난|완료|준비된/.test(q) ? IST[0] : '', pool = hit.length ? hit : mine;
+  if (st && (hit.length || !words.length)) { const l = pool.filter(r => r.s === st); return l.length ? { text: `점검표에서 "${st}"인 것은 ${l.length}가지입니다.`, ...cut(l.map(r => [`${r.n}. ${r.t}`, r.d || st])), src } : none(`점검표에서 "${st}"인 것은 없습니다.`) }
+  if (hit.length) return { text: `점검표에서 ${hit.length}가지를 찾았습니다.`, ...cut(hit.map(line)), src };
+  if (files.length) return { text: `자료 폴더에서 파일 ${files.length}개를 찾았습니다.`, ...cut(files.map(f => [nm(f.name), md(f.date)])), src };
+  if (words.length) return on || INFO_AT.test(q) ? { text: '그 질문은 아직 모르겠습니다.', body: `정보 탭에서 "${words.join(' ')}"에 맞는 것을 찾지 못했습니다.`, src } : null;
+  if (/자료\s*(?:폴더|칸|탭)|파일/.test(q)) return box.files.length ? { text: `자료 폴더에 파일이 ${box.files.length}개 있습니다.`, ...cut(box.files.map(f => [nm(f.name), md(f.date)]), '개'), src } : none('자료 폴더가 비어 있습니다.');
+  if (/점검\s*표|실사/.test(q)) { const l = mine.filter(r => r.s === IST[3]); return { text: `실사 준비 점검표는 모두 ${mine.length}가지입니다.`, rows: IST.map(s => [s, `${mine.filter(r => r.s === s).length}가지`, s === IST[3] && l.length > 0]), asks: l.length ? [['자료 없는 것 보기', '점검표 자료 없는 거']] : [], src } }
+  if (/정보\s*(?:탭|칸|화면|메뉴|창|페이지)/.test(q)) return { text: '정보 탭에 있는 것입니다.', rows: [['실사 준비 점검표', `${mine.length}가지`], ['자료 폴더', `파일 ${box.files.length}개`], ['연도별 지적사항', `${box.years.length}개 연도`]], src };
+  return null;
+}
+function info(q, now, ctx) {
+  const on = ctx.info; ctx.info = false; if (ctx.box && Date.now() - ctx.box.t > BOXTIME) ctx.box = null;
+  const named = ctx.box && !INFO_HOW.test(q) && ctx.box.rows.some(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t)));
   const work = /금형|몰드|재고|발주|조립\s*계획|생산|전조|카바/.test(q.replace(/재고\s*말고/g, '')), at = INFO_AT.test(q) && !/금형\s*정보/.test(q);
-  if (!at && (work || !(INFO_FILE.test(q) || (on && INFO_MORE.test(q))))) return null;
-  if (at && work && !/정보\s*탭|점검\s*표|지적|개선\s*대책|실사/.test(q)) return null;
+  const more = on && ctx.box && !work && (/자료\s*없|없는|일부|옛\s*사진|있는\s*거|서류|파일|몇\s*건|(?:20)?\d\d\s*년|작년|재작년|올해/.test(q));
+  if (!named && !more && !at && (work || !(INFO_FILE.test(q) || (on && INFO_MORE.test(q))))) return null;
+  if (!named && at && work && !/정보\s*탭|점검\s*표|지적|개선\s*대책|실사/.test(q)) return null;
   const where = /지적|개선\s*대책|연도별|\d{2,4}\s*년|작년|재작년|올해/.test(q) ? '연도별 지적사항' : /점검\s*표|실사|상태|양식/.test(q) ? '실사 준비 점검표' : /자료\s*(?:폴더|칸|탭)/.test(q) ? '자료 폴더' : !at && on !== true && on || '', go = `정보 탭을 열고 비밀번호를 넣은 뒤 ${where ? `"${where}" 칸을` : '보고 싶은 칸을'} 누르세요.`;
   ctx.info = where || true; ctx.last = null;
+  if (!ctx.box) return { text: '정보 탭 비밀번호를 적어 주세요.', body: '맞으면 정보 탭에 대해 답해 드립니다. 적은 비밀번호는 화면에 보이지 않고 기록에도 남지 않습니다.', pw: true, ok: true };
+  const found = inside(q, ctx.box, now, on); if (found) return { ...found, secret: true, ok: !/모르겠습니다/.test(found.text) };
   const out = (text, body, rows) => ({ text, body, rows, src: '정보 탭 사용법', ok: true });
   if (/비번|비밀번호|암호|잠[겨금기]|막혔|틀렸|틀려/.test(q)) return /뭐|무엇|알려|몰라|모르|까먹|잊/.test(q) && !/왜|막혔|틀렸|틀려|다시/.test(q) ? out('정보 탭 비밀번호는 챗봇이 알려 드릴 수 없습니다.', '인트라넷 비밀번호와 다릅니다. 정보 탭을 맡은 분께 물어봐 주세요.')
     : out('정보 탭은 따로 정한 비밀번호를 넣어야 열립니다.', '다른 탭에 갔다 오거나 시간이 지나면 다시 잠깁니다. 여러 번 틀리면 잠시 막히니 10분 뒤에 다시 해 주세요.');
@@ -732,14 +777,14 @@ function info(q, ctx) {
   if (/상태|있음|바꾸|바꿔/.test(q)) return out('점검표 상태는 그 줄에 서류를 올린 뒤에 "있음으로 바꾸기"를 누르면 바뀝니다.', '실제로 서류가 있을 때만 바꿔 주세요. 챗봇은 바꾸지 못합니다.');
   if (/내려\s*받|다운|받는|받아|받을|받지|미리\s*보기|크게|인쇄|출력|양식/.test(q) && !/지적\s*받/.test(q)) return out('정보 탭에서 화면으로 보거나 내려받을 수 있습니다.', `${go} "미리 보기"나 "보기"는 화면에서 보는 것이고, "내려받기"나 "받기"는 파일을 받는 것입니다.`);
   if (/부서/.test(q)) return out('올릴 때 대표, 관리부, 생산부, 품질부 가운데 하나를 고릅니다.', '점검표와 연도별 칸에서 올릴 때만 고릅니다.');
-  if (where) return out(`${where}은 정보 탭에 있습니다.`.replace(/(점검표|폴더)은/, '$1는'), `${go} ${where[0] === '연' ? '연도마다 지적 건수, 지적사항, 개선대책이 나옵니다.' : where[0] === '실' ? '확인할 것, 준비할 서류, 상태가 나오고, "자료 없음"을 누르면 없는 것만 모아 봅니다.' : '실사 자료와 회사 문서가 있습니다.'} 잠긴 자료라서 내용은 챗봇이 볼 수 없습니다.`);
-  return out('정보 탭에는 세 칸이 있습니다. 비밀번호를 넣어야 열립니다.', '잠긴 자료라서 내용은 챗봇이 볼 수 없습니다.', [['실사 준비 점검표', '준비할 서류와 상태'], ['자료 폴더', '실사 자료와 회사 문서'], ['연도별 지적사항', '지적사항과 개선대책']]);
+  if (where) return out(`${where}은 정보 탭에 있습니다.`.replace(/(점검표|폴더)은/, '$1는'), `${go} ${where[0] === '연' ? '연도마다 지적 건수, 지적사항, 개선대책이 나옵니다.' : where[0] === '실' ? '확인할 것, 준비할 서류, 상태가 나오고, "자료 없음"을 누르면 없는 것만 모아 봅니다.' : '실사 자료와 회사 문서가 있습니다.'}`);
+  return out('정보 탭에는 세 칸이 있습니다. 비밀번호를 넣어야 열립니다.', '보고 싶은 것을 물어보세요.', [['실사 준비 점검표', '준비할 서류와 상태'], ['자료 폴더', '실사 자료와 회사 문서'], ['연도별 지적사항', '지적사항과 개선대책']]);
 }
 function reply(q, D, now, ctx) {
   const hi = chat(q, now, ctx); if (hi) return hi;
   if (/^\s*누가\s*만들었(어|어요|니|냐|나요)[?\s]*$/.test(q)) q = `${ctx.last?.item || ''} 금형 만든 곳`;
   const rest = peel(q); if (rest !== q) { const b = chat(rest, now, ctx); if (b) return b; q = rest }
-  const tip = info(q, ctx); if (tip) return tip;
+  const tip = info(q, now, ctx); if (tip) return tip;
   const a = read(q, D, now, ctx); if ((a.help && !/같이 적어/.test(a.text)) || a.ok || /모르겠습니다|자료에 없습니다|챗봇에 없습니다|없는 날짜/.test(a.text) || /챗봇은 보여 주기만/.test(a.text)) return a;
   const s = tidy(q), odd = strange(s, D), gap = odd ? '' : missed(s, a, D, now); if (!odd && (!gap || /궁금하세요|볼까요|못했습니다|맞는 금형이 없습니다|자료가 없습니다|같이 적어/.test(a.text) || (/없습니다|않습니다/.test(a.text) && !a.rows?.length) || /사용법/.test(a.src || ''))) return a;
   ctx.last = null; const x = odd || gap; return { text: '그 질문은 아직 모르겠습니다.', body: odd ? `"${x}"${/[가-힣]$/.test(x) && (x.charCodeAt(x.length - 1) - 0xac00) % 28 ? '이라는' : '라는'} 말을 알아듣지 못했습니다. 틀린 답을 드리지 않으려고 답하지 않았습니다.` : `"${x}"에 맞는 답을 찾지 못했습니다. 틀린 답을 드리지 않으려고 답하지 않았습니다.`, help: true };
@@ -776,7 +821,8 @@ form button{border:0;border-radius:6px;background:#0F2F54;color:#fff;font-weight
 const LOG = 'https://script.google.com/macros/s/AKfycbwQ9acn0ckzdXVgPItYXeU2XhhjnxVmk9VBiQWFmff7TRP6M0M_Ze8RMYgXhCOEIo-seA/exec';
 function note(q, a, ok) {
   if (!LOG || location.hostname !== 'baeksan-kr.github.io' || /demo/.test(location.pathname)) return; // 시안과 시험 화면의 질문은 적지 않는다
-  const t = [a.text, a.body, ...(a.rows || []).map(x => `${x[0]}: ${x[1]}`), a.more, a.note].filter(Boolean).join('\n').slice(0, 1000);
+  if (/비번|비밀번호|암호|패스워드/.test(q)) q = '(비밀번호 이야기라 질문을 적지 않음)'; // 비밀번호가 섞여 있을 수 있다
+  const t = a.secret ? '(정보 탭 답은 적지 않음)' : [a.text, a.body, ...(a.rows || []).map(x => `${x[0]}: ${x[1]}`), a.more, a.note].filter(Boolean).join('\n').slice(0, 1000);
   try { fetch(LOG, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ q, a: t, ok }) }).catch(() => {}) } catch {}
 }
 // '오늘의 농담' 단추. 오늘 농담 하나만 둔다. 새 농담은 이 줄을 바꿔 쓴다: ['날짜', '물음', '답']
@@ -872,10 +918,23 @@ function mount() {
     if (a.asks?.length) { const k = el('div', 'k'); for (const [t, x] of a.asks) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(x); k.append(b) } d.append(k) }
     if (/더 있습니다/.test(a.more || '')) { const k = el('div', 'k'), b = el('button', '', '모두 보기'); b.type = 'button'; b.onclick = () => { if (busy) return; ctx.last = a.from || ctx.last; ask('나머지도 보여줘') }; k.append(b); d.append(k) }
     for (const x of [a.more, a.note]) if (x) d.append(el('p', 's', x)); if (a.src) d.append(el('p', 's', a.src)); log.append(d); return d };
-  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, jokes = { day: '', n: 0 };
+  let busy = false, turn = 0, M, Mt = 0, ctx = { last: null }, jokes = { day: '', n: 0 }, lock = false;
+  // 비밀번호를 적는 동안은 입력칸 글자를 가린다
+  const pass = on => { lock = on; box.value = ''; box.type = on ? 'password' : 'text'; box.placeholder = on ? '정보 탭 비밀번호' : '예: 280 전조 몇 개 남았어?'; box.setAttribute('aria-label', on ? '정보 탭 비밀번호' : '질문'); $('form button').textContent = on ? '확인' : '보내기' };
+  // 정보 탭처럼 다른 화면으로 가거나 10분이 지나면 다시 잠그고, 보여 준 답도 지운다
+  let timer; const forget = () => { clearTimeout(timer); if (!ctx.box) return; ctx.box = null; ctx.info = false; const s = log.querySelectorAll('.sec'); s.forEach(x => x.replaceChildren(el('p', '', '다시 잠겼습니다. 정보 탭을 물으면 비밀번호를 다시 적을 수 있습니다.'))) };
+  addEventListener('hashchange', forget);
+  const quit = () => { const k = el('div', 'k'), b = el('button', '', '다른 것 묻기'); b.type = 'button'; b.onclick = () => { if (busy || !lock) return; pass(false); say({ text: '네, 다른 것을 물어보세요.' }); log.scrollTop = log.scrollHeight; box.focus() }; k.append(b); return k };
+  async function unlock(pw) {
+    if (!pw || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; log.append(el('div', 'me', '••••••')); const wait = say({ text: '비밀번호를 확인하는 중입니다.' }); log.scrollTop = log.scrollHeight;
+    let r; try { r = await __bot.open(pw) } catch { r = null } pw = ''; if (my !== turn) return; wait.remove(); busy = false;
+    if (r?.ok) { c.box = shapeBox(r); clearTimeout(timer); timer = setTimeout(forget, BOXTIME); pass(false); say({ text: '무엇을 도와 드릴까요?' }) }
+    else say(r?.bad ? { text: '비밀번호가 틀렸습니다', body: '다시 적어 주세요.' } : r?.wait ? { text: '여러 번 틀려서 잠시 막혔습니다.', body: '10분 뒤에 다시 적어 주세요.' } : { text: '지금은 비밀번호를 확인할 수 없습니다.', body: '인터넷을 확인하고 잠시 뒤에 다시 적어 주세요.' }).append(quit());
+    log.scrollTop = log.scrollHeight; box.focus();
+  }
   const G = game($('#g'), el, () => home()), play = on => { $('#g').hidden = !on; log.hidden = $('form').hidden = on; $('h2').textContent = on ? '지게차 게임' : '챗봇'; on ? G.open() : G.stop() };
   async function ask(q) {
-    q = q.trim(); if (!q || busy) return; busy = true; box.value = ''; const my = turn, c = ctx; $('#b').hidden = false;
+    q = q.trim(); if (!q || busy) return; if (lock) pass(false); busy = true; box.value = ''; const my = turn, c = ctx; $('#b').hidden = false;
     ex.remove(); const me = el('div', 'me', q); log.append(me); const wait = say({ text: '찾는 중입니다.' }); log.scrollTop = log.scrollHeight;
     let a, bad = false; const joke = /농담|웃긴/.test(q); try {
       const { D, L } = __bot.data();
@@ -885,22 +944,22 @@ function mount() {
     } catch { bad = true; a = { text: '자료를 불러오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' } }
     if (my !== turn) return; // 답이 오기 전에 닫았다
     // 되물은 것도 '못함'으로 적는다
-    wait.remove(); say(a); if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (joke) log.append(ex);
+    wait.remove(); const d1 = say(a); if (a.secret) d1.classList.add('sec'); if (a.pw) { pass(true); d1.append(quit()); box.focus() } if (!joke) note(q, a, !!a.ok || (!bad && !a.help && !/모르겠습니다|궁금하세요/.test(a.text))); if (joke) log.append(ex);
     log.scrollTop = me.offsetTop - log.offsetTop - 12;
     // 숨은 게임: 농담을 누를 때마다 단톡방처럼 3, 2, 1이 뜨고, 1을 잠깐 보여 준 뒤 게임이 나온다(하루 한 판). 화면을 새로 고치면 다시 3부터 센다
     if (joke && jokes.n >= 3 && !played()) { jokes.n = 0; await new Promise(f => setTimeout(f, 900)); if (my !== turn) return; play(true) }
     busy = false;
   }
   // 닫으면 묻고 답한 것을 모두 지우고 처음으로 돌아간다
-  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; ctx = { last: null }; box.value = ''; log.replaceChildren(); say({ text: FIRST }); log.append(ex); log.scrollTop = 0 };
+  const reset = () => { play(false); turn++; $('#b').hidden = true; busy = false; clearTimeout(timer); ctx = { last: null }; pass(false); log.replaceChildren(); say({ text: FIRST }); log.append(ex); log.scrollTop = 0 };
   // 뒤로: 묻던 중이든 게임 중이든 바로 챗봇 첫 화면으로 간다
   const home = () => { reset(); $('#x').focus() };
   $('#b').onclick = home;
   const toggle = on => { if (!on) reset(); $('#p').hidden = !on; $('#bot').hidden = on; $('#bot').setAttribute('aria-expanded', on); if (!on) $('#bot').focus(); else if (matchMedia('(hover:hover)').matches) box.focus(); else $('#x').focus() };
   $('#bot').onclick = () => toggle(true); $('#x').onclick = () => toggle(false);
   $('#p').onkeydown = e => { if (e.key === 'Escape') toggle(false) };
-  $('form').onsubmit = e => { e.preventDefault(); ask(box.value) };
+  $('form').onsubmit = e => { e.preventDefault(); lock ? unlock(box.value) : ask(box.value) };
   reset();
 }
-globalThis.Chatbot = { mount, shape, reply };
+globalThis.Chatbot = { mount, shape, shapeBox, reply };
 })();
