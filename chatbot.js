@@ -713,7 +713,7 @@ function peel(q) { const w = q.trim().split(/\s+/); for (let i = Math.min(w.leng
 // 정보 탭은 비밀번호로 잠겨 있다. 정보 탭을 물으면 먼저 비밀번호를 적게 하고, 맞아야 답한다(사용자 지시)
 const INFO_AT = /정보\s*(?:탭|칸|화면|메뉴|창|페이지)|점검\s*표|지적\s*(?:사항|받|건수|당|된|내용|은|이|을|$)|개선\s*대책|(?<!재고\s*)실사(?!용)|연도별\s*(?:지적|칸|탭)|자료\s*(?:폴더|칸|탭)/;
 const INFO_FILE = /(?:파일|자료|서류|문서|사진|엑셀(?!로)|피디에프|pdf|양식)\S*\s*(?:은|는|을|를)?\s*(?:어디\S*|어떻게|안|못|왜|다시|새로)?\s*(?:올리|올려|올릴|올라|업로드|내려\s*받|다운|받는|받아|받을|지우|지워|삭제)|업로드|올릴\s*수\s*있는\s*(?:파일|자료|사진)|파일\s*(?:크기|용량|종류)/i;
-const INFO_MORE = /올리|올려|올릴|올라|업로드|내려\s*받|다운|받는|받아|받을|받지|지우|지워|삭제|미리\s*보기|비번|비밀번호|잠[겨금기]|막혔|용량|크기|몇\s*메가|부서|상태|있음|안\s*[돼되열]|안열|못\s*열|양식|개인\s*정보|월급/;
+const INFO_MORE = /올리|올려|올릴|올라|업로드|내려\s*받|다운|받는|받아|받을|받지|지우|지워|삭제|미리\s*보기|비번|비밀번호|잠[겨금기겼긴]|막혔|용량|크기|몇\s*메가|부서|상태|있음|안\s*[돼되열]|안열|못\s*열|양식|개인\s*정보|월급/;
 // ---------- 비밀번호를 넣은 뒤: 정보 탭의 목록을 보고 답한다 (사용자 지시) ----------
 // 맞는 비밀번호를 넣었을 때만 __bot.open이 사본을 준다. 챗봇은 비밀번호와 열쇠를 갖고 있지 않고, 닫거나 10분이 지나면 사본도 지운다
 const IST = ['있음', '일부만', '옛 사진만', '자료 없음'], BOXTIME = 6e5;
@@ -725,31 +725,48 @@ function shapeBox(r) {
     years: (r.conf?.years || []).map(y => ({ y: String(y[0]), n: String(y[1] ?? ''), a: [...of(`y${y[0]}a`), ...(y[2] || [])], b: [...of(`y${y[0]}b`), ...(y[3] || [])], m: y[4] || '' })),
     files: (r.files || []).filter(f => f[5] || !old.has(f[1])).map(f => ({ name: f[1], date: String(f[4] || '').slice(0, 10) })) };
 }
-const INFO_HOW = /어떻게|방법|(?:하|보|올리|받|지우|바꾸|쓰)는\s*법|안\s*(?:올라|돼|되|올려)|못\s*올|올려\s*도|올릴\s*수|지우|지워|삭제|비번|비밀번호|잠[겨금기]|크기|용량|종류|바꾸|바꿔|미리\s*보기|내려\s*받|다운/;
-const INFO_SKIP = /현황|정보|탭|칸|화면|점검표|점검|실사|준비|서류|자료|파일|폴더|상태|연도별|지적사항|지적|개선대책|사진|양식|있어요?|있나요?|있니|있는|있지|없어요?|없는|없나|뭐야|뭐예요|뭐|무엇|무슨|어디|어떤|보여줘|보여|알려줘|알려|찾아줘|찾아|말해줘|해줘|목록|전부|모두|관련|관한|대해|에서|그거|그럼|우리|회사|해야|하는|올린|올라온|최근|됐어|되어|했어|몇|건이야|건|개/g;
+const INFO_HOW = /어떻게(?!\s*(?:됐|되|돼))|방법|(?:하|보|올리|받|지우|바꾸|쓰)는\s*법|안\s*(?:올라|돼|되(?!는)|올려)(?![ㄱ-힣]*\s*거)|올라가지|못\s*올|메가|한\s*번에|막혔|막혀|올려\s*도|올릴\s*수|지우|지워|삭제|비번|비밀번호|잠[겨금기겼긴]|크기|용량|종류|바꾸|바꿔|미리\s*보기|내려\s*받|다운/;
+const INFO_SKIP = /보여\s*주(?:세요|실래요|라)|보여\s*줘|알려\s*주(?:세요|라)|알려\s*줘|말해\s*줘|찾아\s*줘|확인\s*해\s*(?:줘|주세요)|설명\s*해?\s*(?:줘|주세요)?|정리\s*해?\s*(?:줘|주세요)?|요약\s*해?\s*(?:줘|주세요)?|보고\s*싶\S*|볼래요?|볼까요?|궁금\S*|어떻게\s*(?:됐|되|돼)\S*|얼마나\s*(?:됐|되)\S*|됐\S*|준비\s*(?:안\s*)?(?:됐|된|해야)\S*|(?:뭐가?|안에)?\s*들어\s*있\S*|비어\s*있\S*|(?:누가\s*)?올렸\S*|챙[겨길]\S*|(?<![가-힣])전에|쪽|부분|중에|남았\S*|남아\S*|지금|자세히|올라온|올린|필요\S*|해야\S*|일부만?|옛날?\s*사진[만인]?|자료\s*없음|있음|있었\S*|있어요?|있나요?|있니|있는|있지|없음|없어요?|없는|없나|안\s*[된한]|못\s*한|덜\s*된|다\s*된|끝난|완료된?|빠진|부족한?|남은|아직|뭐예요|뭐야|뭐뭐|뭐가|뭐|무엇이?|무슨|어디야|어디에서?|어디서|어디|어떤|어때요?|몇\s*(?:건|개|가지)\S*|전부|모두|전체|내용|목록|현황|상황|관련|관한|대해서?|그동안|혹시|챗봇아?|저기|좀|그거|그럼|우리|최근에?|마지막에?|새로|때(?=\s|$)|안에|봐|거(?=[가은는\s?]|$)|것|정보|탭|칸|화면|메뉴|점검표|실사(?!표)|준비|서류|자료|파일|폴더|상태|연도별|지적사항|지적|개선\s*대책|사진|양식/g;
 const squash = s => s.replace(/[\s.,?!~()[\]·_\-/]/g, '').toLowerCase();
 function inside(q, box, now, on) {
-  if (INFO_HOW.test(q)) return null;
+  if (INFO_HOW.test(q) || /사용\s*법|인쇄|출력|받을래|받고\s*싶/.test(q)) return null;
   const src = '정보 탭', nm = s => s.replace(/\.[^.]+$/, ''), md = d => d ? `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : '', none = text => ({ text, src }), Y = now.getFullYear();
-  const yr = q.match(/(20\d\d)|(?<!\d)(\d\d)\s*년/), y = /재작년/.test(q) ? Y - 2 : /작년|지난\s*해/.test(q) ? Y - 1 : /올해|금년/.test(q) ? Y : yr ? +(yr[1] || '20' + yr[2]) : 0;
-  const aboutYear = /지적|개선\s*대책|연도별/.test(q) || (on === '연도별 지적사항' && y);
-  if (/누가|최근|마지막|새로/.test(q) && /올[리린려라]/.test(q)) return box.ups.length ? { text: '최근에 올린 순서입니다.', ...cut(box.ups.map(u => [nm(u.name), `${md(u.date)}${u.dept ? ' ' + u.dept : ''}`])), src } : none('점검표와 연도별 칸에 새로 올린 파일이 없습니다.');
+  const yr = q.match(/((?:19|20)\d\d)|(?<!\d)(\d\d)\s*년/), y = /재작년/.test(q) ? Y - 2 : /작년|지난\s*해/.test(q) ? Y - 1 : /올해|금년/.test(q) ? Y : yr ? +(yr[1] || '20' + yr[2]) : on?.y && q.length < 9 && /^(그럼\s*)?(개선\s*대책|지적\s*(?:사항|건수))/.test(q.trim()) ? on.y : 0;
+  const bare = w => w.length > 2 ? w.replace(/(?:으로|에서|에는|은|는|이|가|을|를|의|도|만|요)$/, '') : w, words = q.replace(INFO_SKIP, ' ').replace(/[?!.,~"']/g, ' ').split(/\s+/).filter(w => w.length > 1 && !/^(?:에서|에는|으로|이랑|하고|인데|에요|이야|은요|는요)$/.test(w));
+  const fits = s => words.every(w => squash(s).includes(squash(w)) || squash(s).includes(squash(bare(w)))), whole = box.rows.filter(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t)));
+  const hit = whole.length ? whole : words.length ? box.rows.filter(r => fits(r.g + r.t + r.c + r.d + r.files.join(''))) : [], files = words.length ? box.files.filter(f => fits(f.name)) : [];
+  const aboutYear = /지적|개선\s*대책|연도별/.test(q) || (on?.at === '연도별 지적사항' && y);
+  const dep = q.match(/대표|관리부|생산부|품질부/), mon = /이번\s*달/.test(q) ? now.getMonth() + 1 : /지난\s*달/.test(q) ? now.getMonth() || 12 : +(q.match(/(\d{1,2})\s*월/)?.[1] || 0), my = mon > now.getMonth() + 1 ? Y - 1 : Y;
+  if (/올[리린려라렸]/.test(q) && (dep || mon || /누가|최근|마지막|새로|언제/.test(q))) {
+    const ks = new Set(hit.map(r => r.n)), one = hit.length && hit.length < box.rows.length && !dep, l = box.ups.filter(u => (!dep || u.dept === dep[0]) && (!mon || u.date.startsWith(`${my}-${String(mon).padStart(2, '0')}`)) && (!one || ks.has(u.k)));
+    const rest = words.filter(w => !/대표|관리부|생산부|품질부|달|월|^이번|^지난|누가|언제/.test(w)); if (rest.length && !one) return { text: '그 질문은 아직 모르겠습니다.', body: `정보 탭에서 "${rest.join(' ')}"에 맞는 것을 찾지 못했습니다.`, src };
+    return l.length ? { text: `${dep ? dep[0] + '에서 ' : ''}${mon ? mon + '월에 ' : !dep ? '최근에 ' : ''}올린 순서입니다.`, ...cut(l.map(u => [nm(u.name), `${md(u.date)}${u.dept ? ' ' + u.dept : ''}`])), src } : none('점검표와 연도별 칸에 그렇게 올린 파일이 없습니다.');
+  }
   if (aboutYear) {
+    const num = r => +(r.n.match(/(\d+)\s*건/) || r.n.match(/^\s*(\d+)\s*$/) || [])[1], cnt = box.years.filter(r => num(r) >= 0), ys = [...new Set([...(/재작년/.test(q) ? [Y - 2] : []), ...(/(?<!재)작년|지난\s*해/.test(q) ? [Y - 1] : []), ...(/올해|금년/.test(q) ? [Y] : []), ...[...q.matchAll(/(?<!\d)(20)?(\d\d)(?=\s*년|이?랑|하고|과|와|\s|$)/g)].map(m => +('20' + m[2]))])].filter(x => x > 1999).sort();
+    if (/제일|가장|최고|최다|최소|순위|많은\s*순|적은\s*순/.test(q) && !/개선/.test(q)) { if (!cnt.length) return none('지적 건수가 적힌 해가 없습니다.'); const few = /적은|적었|적게|최소/.test(q), l = [...cnt].sort((a, b) => few ? num(a) - num(b) : num(b) - num(a)), top = l.filter(r => num(r) === num(l[0])); return { text: `지적사항이 제일 ${few ? '적은' : '많은'} 해는 ${top.map(r => r.y + '년').join(', ')}이고, ${num(l[0])}건입니다.`, ...cut(l.map(r => [`${r.y}년`, `${num(r)}건`])), src } }
+    if (/총|합계|합쳐|모두\s*몇|전부\s*몇|다\s*합|평균/.test(q) && !y && cnt.length) { const s = cnt.reduce((a, r) => a + num(r), 0); return { text: /평균/.test(q) ? `지적사항은 한 해 평균 ${Math.round(s / cnt.length * 10) / 10}건입니다.` : `지적사항은 ${cnt.length}개 연도를 더해 모두 ${s}건입니다.`, ...cut(cnt.map(r => [`${r.y}년`, `${num(r)}건`])), src } }
+    if (ys.length > 1 || /비교|차이|보다|늘었|줄었|늘어|줄어|추이/.test(q)) { if (/보다/.test(q) && ys.length === 1) ys.push(ys[0] === Y ? Y - 1 : Y); const l = ys.length > 1 ? box.years.filter(r => ys.includes(+r.y)) : box.years, a = l.filter(r => num(r) >= 0).sort((a, b) => a.y - b.y), lo = ys.filter(v => !box.years.some(r => +r.y === v)); if (lo.length) return none(`${lo.join('년, ')}년 지적사항은 정보 탭에 없습니다.`); if (a.length > 1) { const p = a[a.length - 2], z = a[a.length - 1], d = num(z) - num(p); return { text: `지적 건수는 ${p.y}년 ${num(p)}건, ${z.y}년 ${num(z)}건으로 ${d ? `${Math.abs(d)}건 ${d > 0 ? '늘었습니다' : '줄었습니다'}` : '같습니다'}.`, ...cut(a.map(r => [`${r.y}년`, `${num(r)}건`])), src } } }
+    if (/(?:개선\s*대책)\S*\s*(?:낸|있는|올린)/.test(q) && !y) { const l = box.years.filter(r => r.b.length); return l.length ? { text: `개선대책 파일이 있는 해는 ${l.length}개입니다.`, ...cut(l.map(r => [`${r.y}년`, `파일 ${r.b.length}개`])), src } : none('개선대책 파일이 있는 해가 없습니다.') }
     const has = (l, m) => l.length ? `파일 ${l.length}개` : m || '없음';
     if (y) { const r = box.years.find(r => r.y === String(y)); return r ? { text: `${y}년 지적사항입니다.`, rows: [['지적 건수', r.n || '적혀 있지 않음'], ['지적사항', has(r.a, '')], ['개선대책', has(r.b, r.m), !r.b.length]], note: '자세한 내용은 파일 안에 있습니다. 정보 탭의 "연도별 지적사항" 칸에서 "미리 보기"를 누르세요.', src } : none(`${y}년 지적사항은 정보 탭에 없습니다.`) }
     const l = /없|안\s*낸|빠진/.test(q) ? box.years.filter(r => !(/개선/.test(q) ? r.b : /지적사항/.test(q) ? r.a : [...r.a, ...r.b]).length) : box.years;
     return l.length ? { text: l === box.years ? '연도별 지적사항입니다.' : `${/개선/.test(q) ? '개선대책' : '지적사항'} 파일이 없는 해는 ${l.length}개입니다.`, ...cut(l.map(r => [`${r.y}년`, `${r.n || '건수 없음'}${r.b.length ? '' : ', 개선대책 ' + (r.m || '없음')}`])), src } : none('파일이 없는 해가 없습니다.');
   }
   const mine = box.rows.filter(r => r.s), line = r => [`${r.n}. ${r.t}`, r.away ? '회사에 따로 보관' : r.s || (r.files.length ? `파일 ${r.files.length}개` : '파일 없음'), r.s === IST[3]];
-  // 이름을 댄 것은 그 줄을 찾아 준다
-  const words = q.replace(INFO_SKIP, ' ').replace(/[?!.,~"']/g, ' ').split(/\s+/).map(w => w.length > 2 ? w.replace(/(?:으로|에는|은|는|이|가|을|를|의|도|만|요)$/, '') : w).filter(w => w.length > 1), whole = box.rows.filter(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t)));
-  const hit = whole.length ? whole : words.length ? box.rows.filter(r => words.every(w => squash(r.g + r.t + r.c + r.d + r.files.join('')).includes(squash(w)))) : [], files = words.length ? box.files.filter(f => words.every(w => squash(f.name).includes(squash(w)))) : [];
+  const no = q.match(/(?<!\d)(\d{1,2})\s*번(?!째)/), nth = no && box.rows.find(r => r.n === no[1]); if (no && !nth) return none(`점검표에 ${no[1]}번은 없습니다.`);
+  if (nth) hit.splice(0, hit.length, nth);
+  const KIND = [[/엑셀/, /\.(xls[xm]?|csv|ods)$/i, '엑셀'], [/피피티|ppt|파워포인트/i, /\.(pptx?|odp)$/i, '파워포인트'], [/pdf|피디에프/i, /\.pdf$/i, 'PDF'], [/한글\s*파일|hwp/i, /\.hwpx?$/i, '한글'], [/워드/, /\.(docx?|odt)$/i, '워드'], [/사진|그림/, /\.(jpe?g|png|gif|webp|heic)$/i, '사진']].find(k => k[0].test(q));
+  if (KIND && !/옛/.test(q)) { const chk = /점검\s*표|실사|서류/.test(q), l = chk ? box.rows.filter(r => r.files.some(f => KIND[1].test(f))) : box.files.filter(f => KIND[1].test(f.name)); if (!hit.length) return l.length ? { text: `${chk ? '점검표' : '자료 폴더'}에서 ${KIND[2]} 파일이 있는 것은 ${l.length}${chk ? '가지' : '개'}입니다.`, ...cut(chk ? l.map(line) : l.map(f => [nm(f.name), md(f.date)])), src } : none(`${chk ? '점검표' : '자료 폴더'}에 ${KIND[2]} 파일이 없습니다.`) }
+  if (/파일\S*\s*(?:있는|없는)/.test(q) && /점검\s*표|실사/.test(q) && !hit.length) { const no = /없는/.test(q), l = box.rows.filter(r => !r.away && !r.files.length === no); return { text: `점검표에서 파일이 ${no ? '없는' : '있는'} 것은 ${l.length}가지입니다.`, ...cut(l.map(line)), src } }
+  if (/따로\s*보관/.test(q)) { const l = box.rows.filter(r => r.away); return l.length ? { text: `회사에 따로 보관하는 것은 ${l.length}가지입니다.`, ...cut(l.map(r => [`${r.n}. ${r.t}`, '회사에 따로 보관'])), src } : none('회사에 따로 보관하는 것이 없습니다.') }
+  if (/퍼센트|프로(?!그)|%|진행률|얼마나/.test(q) && !hit.length && mine.length) { const k = mine.filter(r => r.s === IST[0]).length; return { text: `점검표 ${mine.length}가지 가운데 ${k}가지가 "있음"입니다 (${Math.round(k / mine.length * 100)}%).`, rows: IST.map(s => [s, `${mine.filter(r => r.s === s).length}가지`]), src } }
   if (hit.length === 1) { const r = hit[0]; return { text: `${r.n}. ${r.t}`, rows: [...(r.s ? [['상태', r.s, r.s === IST[3]]] : []), ...(r.c ? [['확인할 것', r.c]] : []), ...(r.d ? [['준비할 서류', r.d]] : []), [r.away ? '보관' : '파일', r.away ? '회사에 따로 보관' : r.files.length ? r.files.map(nm).join(', ') : '없음']], src } }
-  const st = /자료\s*없|서류\s*없|없는|안\s*[된한]|빠진|부족|모자|남은|못\s*한/.test(q) ? IST[3] : /일부/.test(q) ? IST[1] : /옛/.test(q) ? IST[2] : /있는|다\s*된|끝난|완료|준비된/.test(q) ? IST[0] : '', pool = hit.length ? hit : mine;
+  const st = /자료\s*없|서류\s*없|없는|비어|안\s*[된한]|덜\s*된|빠진|부족|모자|남은|남았|못\s*한/.test(q) ? IST[3] : /일부/.test(q) ? IST[1] : /옛/.test(q) ? IST[2] : /파일\s*있는/.test(q) ? '' : /있는|있음|다\s*된|끝난|완료|준비된/.test(q) ? IST[0] : '', pool = hit.length ? hit : mine;
   if (st && (hit.length || !words.length)) { const l = pool.filter(r => r.s === st); return l.length ? { text: `점검표에서 "${st}"인 것은 ${l.length}가지입니다.`, ...cut(l.map(r => [`${r.n}. ${r.t}`, r.d || st])), src } : none(`점검표에서 "${st}"인 것은 없습니다.`) }
   if (hit.length) return { text: `점검표에서 ${hit.length}가지를 찾았습니다.`, ...cut(hit.map(line)), src };
   if (files.length) return { text: `자료 폴더에서 파일 ${files.length}개를 찾았습니다.`, ...cut(files.map(f => [nm(f.name), md(f.date)])), src };
-  if (words.length) return on || INFO_AT.test(q) ? { text: '그 질문은 아직 모르겠습니다.', body: `정보 탭에서 "${words.join(' ')}"에 맞는 것을 찾지 못했습니다.`, src } : null;
+  if (words.length && !nth) return on || INFO_AT.test(q) ? { text: '그 질문은 아직 모르겠습니다.', body: `정보 탭에서 "${words.join(' ')}"에 맞는 것을 찾지 못했습니다.`, src } : null;
   if (/자료\s*(?:폴더|칸|탭)|파일/.test(q)) return box.files.length ? { text: `자료 폴더에 파일이 ${box.files.length}개 있습니다.`, ...cut(box.files.map(f => [nm(f.name), md(f.date)]), '개'), src } : none('자료 폴더가 비어 있습니다.');
   if (/점검\s*표|실사/.test(q)) { const l = mine.filter(r => r.s === IST[3]); return { text: `실사 준비 점검표는 모두 ${mine.length}가지입니다.`, rows: IST.map(s => [s, `${mine.filter(r => r.s === s).length}가지`, s === IST[3] && l.length > 0]), asks: l.length ? [['자료 없는 것 보기', '점검표 자료 없는 거']] : [], src } }
   if (/정보\s*(?:탭|칸|화면|메뉴|창|페이지)/.test(q)) return { text: '정보 탭에 있는 것입니다.', rows: [['실사 준비 점검표', `${mine.length}가지`], ['자료 폴더', `파일 ${box.files.length}개`], ['연도별 지적사항', `${box.years.length}개 연도`]], src };
@@ -757,21 +774,22 @@ function inside(q, box, now, on) {
 }
 function info(q, now, ctx) {
   const on = ctx.info; ctx.info = false; if (ctx.box && Date.now() - ctx.box.t > BOXTIME) ctx.box = null;
-  const named = ctx.box && !INFO_HOW.test(q) && ctx.box.rows.some(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t)));
+  const busy = /금형|몰드|재고|발주|조립\s*계획|생산(?!부)|전조|카바|나가|나갔|형명|부족|\d{3}/.test(q), bits = ctx.box ? q.replace(INFO_SKIP, ' ').replace(/[?!.,~"']/g, ' ').split(/\s+/).filter(w => w.length > 1).map(w => w.length > 2 ? w.replace(/(?:에서|은|는|이|가|을|를|의)$/, '') : w) : [];
+  const named = ctx.box && (ctx.box.rows.some(r => squash(r.t).length > 2 && squash(q).includes(squash(r.t))) || (!busy && bits.length > 0 && [...ctx.box.rows.map(r => r.g + r.t + r.d + r.files.join('')), ...ctx.box.files.map(f => f.name)].some(s => bits.every(w => squash(s).includes(squash(w))))) || (/따로\s*보관/.test(q)) || (/대표|관리부|생산부|품질부/.test(q) && /올[리린려라렸]/.test(q)) || (on && /^\s*\d{1,2}\s*번/.test(q)) || (!busy && /지적/.test(q)));
   const work = /금형|몰드|재고|발주|조립\s*계획|생산|전조|카바/.test(q.replace(/재고\s*말고/g, '')), at = INFO_AT.test(q) && !/금형\s*정보/.test(q);
   const more = on && ctx.box && !work && (/자료\s*없|없는|일부|옛\s*사진|있는\s*거|서류|파일|몇\s*건|(?:20)?\d\d\s*년|작년|재작년|올해/.test(q));
   if (!named && !more && !at && (work || !(INFO_FILE.test(q) || (on && INFO_MORE.test(q))))) return null;
   if (!named && at && work && !/정보\s*탭|점검\s*표|지적|개선\s*대책|실사/.test(q)) return null;
-  const where = /지적|개선\s*대책|연도별|\d{2,4}\s*년|작년|재작년|올해/.test(q) ? '연도별 지적사항' : /점검\s*표|실사|상태|양식/.test(q) ? '실사 준비 점검표' : /자료\s*(?:폴더|칸|탭)/.test(q) ? '자료 폴더' : !at && on !== true && on || '', go = `정보 탭을 열고 비밀번호를 넣은 뒤 ${where ? `"${where}" 칸을` : '보고 싶은 칸을'} 누르세요.`;
-  ctx.info = where || true; ctx.last = null;
+  const where = /지적|개선\s*대책|연도별|\d{2,4}\s*년|작년|재작년|올해/.test(q) ? '연도별 지적사항' : /점검\s*표|실사|상태|양식/.test(q) ? '실사 준비 점검표' : /자료\s*(?:폴더|칸|탭)/.test(q) ? '자료 폴더' : !at && on?.at || '', go = `정보 탭을 열고 비밀번호를 넣은 뒤 ${where ? `"${where}" 칸을` : '보고 싶은 칸을'} 누르세요.`;
+  const y1 = q.match(/20\d\d/) || [], Y1 = now.getFullYear(); ctx.info = { at: where, y: /재작년/.test(q) ? Y1 - 2 : /작년|지난\s*해/.test(q) ? Y1 - 1 : /올해/.test(q) ? Y1 : +y1[0] || (on?.at === where && on?.y) || 0 }; ctx.last = null;
   if (!ctx.box) return { text: '정보 탭 비밀번호를 적어 주세요.', body: '맞으면 정보 탭에 대해 답해 드립니다. 적은 비밀번호는 화면에 보이지 않고 기록에도 남지 않습니다.', pw: true, ok: true };
   const found = inside(q, ctx.box, now, on); if (found) return { ...found, secret: true, ok: !/모르겠습니다/.test(found.text) };
   const out = (text, body, rows) => ({ text, body, rows, src: '정보 탭 사용법', ok: true });
-  if (/비번|비밀번호|암호|잠[겨금기]|막혔|틀렸|틀려/.test(q)) return /뭐|무엇|알려|몰라|모르|까먹|잊/.test(q) && !/왜|막혔|틀렸|틀려|다시/.test(q) ? out('정보 탭 비밀번호는 챗봇이 알려 드릴 수 없습니다.', '인트라넷 비밀번호와 다릅니다. 정보 탭을 맡은 분께 물어봐 주세요.')
+  if (/비번|비밀번호|암호|잠[겨금기겼긴]|막혔|틀렸|틀려/.test(q)) return /뭐|무엇|알려|몰라|모르|까먹|잊/.test(q) && !/왜|막혔|틀렸|틀려|다시/.test(q) ? out('정보 탭 비밀번호는 챗봇이 알려 드릴 수 없습니다.', '인트라넷 비밀번호와 다릅니다. 정보 탭을 맡은 분께 물어봐 주세요.')
     : out('정보 탭은 따로 정한 비밀번호를 넣어야 열립니다.', '다른 탭에 갔다 오거나 시간이 지나면 다시 잠깁니다. 여러 번 틀리면 잠시 막히니 10분 뒤에 다시 해 주세요.');
   if (/지우|지워|삭제/.test(q)) return out('자료 폴더에 올린 파일은 "지우기"를 두 번 누르면 지워집니다.', '모든 사람의 화면에서 사라지니 파일 이름을 먼저 확인하세요. 챗봇은 지우지 못합니다.');
   if (/개인\s*정보|월급|급여|세금|주민|이력서|매출|통장/.test(q)) return out('월급, 개인정보, 세금, 매출 서류는 정보 탭에 올릴 수 없습니다.', '파일 이름과 파일 속 글자를 보고 막습니다.');
-  if (/(?:안|못)\s*(?:올라|올려|올리|돼|되|됨)|안올라|안돼|안되|실패|왜\s*.*(?:올|안)|용량|크기|메가|종류|몇\s*개|한\s*번에/.test(q) && (/올리|올려|올라|업로드|파일|용량|크기|메가|종류/.test(q) || on)) return out('파일이 안 올라가면 이것을 확인하세요.', '', [['크기', '한 개에 15MB까지'], ['개수', '한 번에 10~20개씩'], ['종류', '엑셀, PDF, 사진, 한글, 워드, 파워포인트, 압축파일'], ['못 올리는 것', '월급, 개인정보, 세금, 매출 서류'], ['올리는 동안', '다른 화면으로 나가지 않기']]);
+  if (/(?:안|못)\s*(?:올라|올려|올리|돼|되|됨)|안올라|안돼|안되|실패|왜\s*.*(?:올|안)|용량|크기|메가|종류|몇\s*개|한\s*번에|올라가지/.test(q) && (/올리|올려|올라|업로드|파일|사진|서류|용량|크기|메가|종류/.test(q) || on)) return out('파일이 안 올라가면 이것을 확인하세요.', '', [['크기', '한 개에 15MB까지'], ['개수', '한 번에 10~20개씩'], ['종류', '엑셀, PDF, 사진, 한글, 워드, 파워포인트, 압축파일'], ['못 올리는 것', '월급, 개인정보, 세금, 매출 서류'], ['올리는 동안', '다른 화면으로 나가지 않기']]);
   if (/올리|올려|올릴|올라|업로드|추가|등록|넣/.test(q)) return where && where !== '자료 폴더' ? out(`${where}에 올리는 방법입니다.`, `정보 탭을 열고 비밀번호를 넣은 뒤 "${where}" 칸을 누르세요. ${where[0] === '연' ? '연도를 확인하고 그 줄의 "올리기"를' : '순번과 이름을 확인하고 그 줄의 "올리기"나 "업데이트"를'} 누르고, 부서와 파일을 고르세요. 개인정보 서류가 아니라는 칸에 체크한 뒤 맨 아래 "올리기"를 누르면 됩니다.`)
     : out('정보 탭의 "자료 폴더" 칸에서 "파일 올리기"를 누르세요.', '실사 서류는 "실사 준비 점검표", 지적사항과 개선대책은 "연도별 지적사항" 칸의 맞는 줄에 올려 주세요. 파일 한 개는 15MB까지입니다.');
   if (/상태|있음|바꾸|바꿔/.test(q)) return out('점검표 상태는 그 줄에 서류를 올린 뒤에 "있음으로 바꾸기"를 누르면 바뀝니다.', '실제로 서류가 있을 때만 바꿔 주세요. 챗봇은 바꾸지 못합니다.');
