@@ -753,7 +753,7 @@ function note(q, a, ok) {
   try { fetch(LOG, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ q, a: t, ok }) }).catch(() => {}) } catch {}
 }
 // '오늘의 농담' 단추. 오늘 농담 하나만 둔다. 새 농담은 이 줄을 바꿔 쓴다: ['날짜', '물음', '답']
-const JOKE = ['2026-12-31', '새해 해돋이를 놓친 사람이 하는 말은?', '해도 해도 너무하네요.'];
+const JOKE = ['2027-01-01', '떡국이 화가 나면 하는 말은?', '국물도 없어!'];
 // 숨은 게임: '오늘의 농담'을 하루에 세 번 누르면 나온다. 지게차로 배터리를 받는다. 하루에 한 판만 한다.
 //   새로 고쳐도 한 판만 하도록 게임한 날짜 하나만 이 브라우저에 적는다(사용자 지시 '하루에 한 번'). 점수와 회사 자료는 저장하거나 보내지 않는다
 let playedOn = '';
