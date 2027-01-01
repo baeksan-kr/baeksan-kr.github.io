@@ -24,8 +24,15 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#ffeb0
 const $=i=>document.getElementById(i),K='baeksan-key',un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const box=fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});box.catch(()=>{});
 const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+// 잠긴 화면에 끼워 넣는 것: 생산날짜가 발주일보다 늦으면 한 번 묻는다. 하나라도 안 맞으면 원래 화면 그대로 둔다.
+const FIX=[
+ ["$('paper').onchange=async e=>{", "const isLate=(v,d)=>{const[y,m,k]=d.slice(0,10).split('-').map(Number),[a,b]=v.split('/').map(Number),z=a-m>6?y-1:m-a>6?y+1:y;return z*400+a*31+b>y*400+m*31+k},askLate=(v,d)=>new Promise(ok=>{const w=document.createElement('dialog');w.id='late';w.setAttribute('role','alertdialog');w.setAttribute('aria-labelledby','lat');w.setAttribute('aria-describedby','lap');w.innerHTML=`<div><h2 id=\"lat\">발주일보다 늦습니다.<br>맞습니까?<\/h2><p id=\"lap\">발주일 <b>${+d.slice(5,7)}/${+d.slice(8,10)}<\/b>, 적은 생산날짜 <b>${v}<\/b><\/p><div class=\"g\"><button type=\"button\" class=\"btn\" id=\"lan\">아니요, 고치기<\/button><button type=\"button\" class=\"btn p\" id=\"lay\">맞습니다<\/button><\/div><\/div>`;document.body.append(w);let y=false;w.onclose=()=>{w.remove();ok(y)};w.querySelector('#lan').onclick=()=>w.close();w.querySelector('#lay').onclick=()=>{y=true;w.close()};w.showModal();w.querySelector('#lan').focus()});\n$('paper').onchange=async e=>{"],
+ ["  if(v===made(c)){e.target.value=v;return}\n", "  if(v===made(c)){e.target.value=v;return}\n  const box=e.target,now=()=>$('pd-'+c)||box;\n  if(v&&isLate(v,d)&&!await askLate(v,d)){now().value=made(c);say('저장하지 않았습니다.');now().focus();now().select();return}\n"],
+ ["  e.target.value=made(c);save();\n", "  now().value=made(c);save();\n"],
+ ["<\/style>", "#late{width:min(440px,calc(100vw - 32px));border:4px solid var(--ink);border-radius:4px;padding:22px;background:var(--bg);color:var(--ink);font-size:20px}#late::backdrop{background:#0008}#late h2{font-size:26px;line-height:1.3;word-break:keep-all}#late p{margin:12px 0 0}#late .g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}#late button{min-height:58px;padding:6px;word-break:keep-all}#late #lay{background:var(--ink);color:var(--bg)}<\/style>"]];
+const fix=h=>FIX.every(([a])=>h.split(a).length===2)?FIX.reduce((t,[a,b])=>t.split(a).join(b),h):h;
 async function open(raw,o){
-  const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},await imp(raw),un(o.data)));
+  const h=fix(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},await imp(raw),un(o.data))));
   const d=new DOMParser().parseFromString(h,'text/html'),js=d.querySelector('script').textContent;
   d.querySelector('script').remove();$('gate-css').remove();
   document.head.append(...d.querySelectorAll('style'));document.body.replaceChildren(...d.body.childNodes);
