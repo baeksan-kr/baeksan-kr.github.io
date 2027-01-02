@@ -15,6 +15,7 @@ form{display:grid;gap:26px}fieldset{border:0;margin:0;padding:0}legend,label.l{d
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:26px}.two button{min-height:50px;font-size:18px}.two [aria-pressed=true]{background:var(--navy);color:#fff}
 input[type=text],textarea{width:100%;min-height:56px;border:1.5px solid #7C8A99;border-radius:6px;padding:10px 14px;background:#fff;font-size:20px}
 .h{margin:-4px 0 10px;color:var(--sub);font-size:16px}
+#sd{display:flex;flex-wrap:wrap;gap:8px;border-radius:6px}#sd button{flex:1 0 76px;min-height:56px;padding:0 12px;font-size:20px;white-space:nowrap}#sd [aria-pressed=true]{background:var(--navy);color:#fff}#sd.miss{outline:2px solid var(--late);outline-offset:4px}
 #ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
 .cam{position:relative;display:grid;place-content:center;justify-items:center;gap:4px;aspect-ratio:4/3;border:2px dashed #7C8A99;border-radius:8px;background:#EEF2F6;color:var(--navy);cursor:pointer;overflow:hidden;font-weight:700;font-size:22px}
 .cam input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.cam svg{width:34px;height:34px}.cam.on{border:2px solid var(--done)}.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -35,7 +36,8 @@ dialog{border:0;border-radius:10px;padding:0;width:min(900px,calc(100vw - 24px))
 <main>
 <div class="two"><button id="n0" aria-pressed="true">사진 올리기</button><button id="n1" aria-pressed="false">올린 기록</button></div>
 <form id="f" novalidate>
-<div><label class="l" for="name">형명</label><input type="text" id="name" list="names" autocomplete="off" autocapitalize="characters" maxlength="40" ><datalist id="names"></datalist></div>
+<div><label class="l" for="name">형명</label><input type="text" id="name" list="names" autocomplete="off" autocapitalize="characters" maxlength="26"><datalist id="names"></datalist></div>
+<fieldset id="sf" hidden><legend id="sl"></legend><div id="sd"></div></fieldset>
 <fieldset><legend id="pl"></legend><p class="h" id="phh"></p><div id="ph"></div></fieldset>
 <div><label class="l" for="memo">어디가 불량인가요?</label><textarea id="memo" rows="3" maxlength="500" placeholder="예: 앞면 오른쪽 아래가 깨짐"></textarea></div>
 <p id="err" role="alert"></p><button id="go">올리기</button>
@@ -54,7 +56,7 @@ const ALL=['위','아래','앞','뒤','왼쪽','오른쪽'],SIDES={전조:ALL,�
 const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5h4l1.5-2.5h7L17 7.5h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 
 // 전조와 카바를 따로 적는다. 적던 것은 이 휴대폰에 잠깐 담아 둔다. 사진을 찍는 동안 화면이 새로 열려도 없어지지 않는다. 다 올리면 지운다
-const fresh=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:'',memo:'',dir:'',shots:{}});
+const fresh=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:'',sad:'',memo:'',dir:'',shots:{}});
 let D={전조:fresh(),카바:fresh()},K='전조',S=D[K],tab=0,busy=false;
 const db=new Promise(ok=>{try{const r=indexedDB.open('baeksan-bad',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}});
 const keep=async()=>{const d=await db;if(d)try{d.transaction('d','readwrite').objectStore('d').put({K,D},'now')}catch{}};
@@ -71,26 +73,38 @@ const draw=()=>{const L=SIDES[K],n=L.filter(s=>S.shots[s]).length;
  $('phh').textContent=K==='전조'?'칸을 누르면 카메라가 켜집니다. 위, 아래를 찍고 옆으로 한 바퀴 돌면서 4면을 찍어 주세요.':'칸을 누르면 카메라가 켜집니다. 앞면과 뒷면을 찍어 주세요.';
  $('ph').innerHTML=L.map(s=>{const p=S.shots[s];return`<div><label class="cam${p?' on':''}" data-c="${s}">${p?`<img src="data:image/jpeg;base64,${p.small}" alt=""><b>${s}<small>다시 찍기</small></b>`:CAM+`<span>${s}</span>`}<input type="file" accept="image/*" capture="environment" data-s="${s}" aria-label="${face(s)} 사진 ${p?'다시 ':''}찍기"></label><label class="alb">사진첩에서<input type="file" accept="image/*" data-s="${s}" aria-label="${face(s)} 사진을 사진첩에서 고르기"></label></div>`}).join('')};
 // 형명 목록: 확정 발주서에 나오는 이름. 전조는 높이까지, 카바는 카바 이름이다
-const NAMES={전조:[],카바:[]};try{const F=JSON.parse(parent.document.getElementById('data').textContent).forms,u=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));NAMES.전조=u(Object.values(F.CASE).map(c=>c[0]+' '+c[1]));NAMES.카바=u(Object.values(F.COVER))}catch{}
-const fill=()=>{$('name').value=S.name;$('memo').value=S.memo;$('name').placeholder=K==='전조'?'예: F280 484':'예: F280';$('names').innerHTML=NAMES[K].map(n=>`<option value="${esc(n)}">`).join('');$('memo').placeholder=K==='전조'?'예: 앞면 오른쪽 아래가 깨짐':'예: 앞면 가운데에 긁힘';for(const b of[$('k0'),$('k1')])b.dataset.k===K?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw()};
+const NAMES={전조:[],카바:[]};const MOLD={},SAD={};try{const P=JSON.parse(parent.document.getElementById('data').textContent),F=P.forms,mn=m=>m[1]+(m[2]?'-'+m[2]:''),B=new Map(P.mold.slice(4).map(m=>[m[0],m])),at=new Map(P.link.slice(4).map(l=>[l[0],B.get(l[4])]));
+ // 전조 이름마다 어느 금형에서 나오는지, 금형마다 안장이 무엇무엇인지
+ for(const m of B.values())(SAD[mn(m)]=SAD[mn(m)]||new Set).add(m[3]);
+ for(const c in F.CASE){const m=at.get(c),n=F.CASE[c].join(' ');if(m)(MOLD[n]=MOLD[n]||new Set).add(mn(m))}
+ const u=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));NAMES.전조=u(Object.values(F.CASE).map(c=>c[0]+' '+c[1]));NAMES.카바=u(Object.values(F.COVER))}catch{}
+// 안장 고르기: 이름에 안장이 적혀 있으면 묻지 않는다. 같은 이름이 다른 금형에서 나오면 안장 대신 금형을 고른다
+const ASK=n=>{if(K!=='전조'||!n||/안장|MM\)/i.test(n))return null;const ks=[...MOLD[n]||[]];
+ if(ks.length>1)return{t:'어느 금형인가요?',o:[...ks.map(k=>[k,`(${k} 금형)`]),['모름','(금형 모름)']]};
+ const s=(ks.length?[...SAD[ks[0]]].filter(Boolean):['15','20','25','35','55']).sort((a,b)=>a-b);if(!s.length)return null;
+ return{t:'안장은 몇인가요?',o:[...s.map(x=>[x,'안장'+x]),['모름','안장모름']],one:s.length===1?'안장'+s[0]:''}};
+const sads=()=>{const a=ASK(S.name.trim());$('sf').hidden=!a;if(!a){S.sad='';return}if(!a.o.some(o=>o[1]===S.sad))S.sad=a.one||'';$('sl').textContent=a.t;$('sd').innerHTML=a.o.map(([t,v])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===S.sad}">${esc(t)}</button>`).join('')};
+$('sd').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;S.sad=b.dataset.v;$('sd').classList.remove('miss');sads();$('sd').querySelector('[aria-pressed=true]').focus();keep()};
+const fill=()=>{sads();$('name').value=S.name;$('memo').value=S.memo;$('name').placeholder=K==='전조'?'예: F280 484':'예: F280';$('names').innerHTML=NAMES[K].map(n=>`<option value="${esc(n)}">`).join('');$('memo').placeholder=K==='전조'?'예: 앞면 오른쪽 아래가 깨짐':'예: 앞면 가운데에 긁힘';for(const b of[$('k0'),$('k1')])b.dataset.k===K?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw()};
 const lockd=on=>{busy=on;document.querySelectorAll('#f :is(button,input,textarea),nav button').forEach(e=>e.disabled=on)};
 const clr=()=>{$('err').textContent='';document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'))};
 
 for(const b of[$('k0'),$('k1')])b.onclick=()=>{if(K===b.dataset.k||busy)return;K=b.dataset.k;S=D[K];R=[];clr();fill();keep();go(tab)};
-for(const k of['name','memo'])$(k).oninput=()=>{S[k]=$(k).value;$(k).classList.remove('miss');keep()};
+for(const k of['name','memo'])$(k).oninput=()=>{S[k]=$(k).value;$(k).classList.remove('miss');if(k==='name')sads();keep()};
 $('ph').onchange=async e=>{const s=e.target.dataset.s,f=e.target.files&&e.target.files[0];if(!s||!f||busy)return;clr();lockd(true);$('pl').textContent=s+' 사진을 넣는 중입니다.';
  try{const big=await shrink(f,2000,.88);S.shots[s]={big,small:await b64(await shrink(big,240,.7))};keep()}catch{$('err').textContent='이 사진은 열 수 없습니다. 다시 찍어 주세요.'}
  lockd(false);draw()};
 
-$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;clr();const L=SIDES[K],no=L.filter(s=>!S.shots[s]),bad=(el,t)=>{el.classList.add('miss');$('err').textContent=t;el.scrollIntoView({block:'center'});(el.matches('.cam')?el.querySelector('input'):el).focus({preventScroll:true})};
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;clr();const L=SIDES[K],no=L.filter(s=>!S.shots[s]),bad=(el,t)=>{el.classList.add('miss');$('err').textContent=t;el.scrollIntoView({block:'center'});(el.matches('.cam')?el.querySelector('input'):el.matches('#sd')?el.querySelector('button'):el).focus({preventScroll:true})};
  S.name=$('name').value.trim();S.memo=$('memo').value.trim();
  if(!S.name)return bad($('name'),'형명을 적어 주세요.');
+ sads();if(!$('sf').hidden&&!S.sad)return bad($('sd'),$('sl').textContent.startsWith('안장')?'안장을 골라 주세요. 모르면 "모름"을 누르면 됩니다.':'어느 금형인지 골라 주세요. 모르면 "모름"을 누르면 됩니다.');
  if(no.length)return bad(document.querySelector(`[data-c="${no[0]}"]`),`${no.join(', ')} 사진이 아직 없습니다.`);
  if(!S.memo)return bad($('memo'),'어디가 불량인지 적어 주세요.');
  lockd(true);
  try{for(const[i,s]of L.entries()){const p=S.shots[s];if(p.file)continue;$('go').textContent=`올리는 중입니다 (${i+1}/${L.length})`;const r=await ask({tool:'bad_photo',id:S.id,kind:K,side:s,dir:S.dir,big:await b64(p.big)});S.dir=r.dir;p.file=r.file;keep()}
   $('go').textContent='기록하는 중입니다';const pick=k=>Object.fromEntries(L.map(s=>[s,S.shots[s][k]]));
-  await ask({tool:'bad_save',id:S.id,kind:K,name:S.name,memo:S.memo,dir:S.dir,files:pick('file'),small:pick('small')});
+  await ask({tool:'bad_save',id:S.id,kind:K,name:S.name+(S.sad?' '+S.sad:''),memo:S.memo,dir:S.dir,files:pick('file'),small:pick('small')});
   S=D[K]=fresh();keep();lockd(false);fill();scrollTo(0,0);toast('올렸습니다. 고맙습니다.')}
  catch(x){lockd(false);if(!x.net){S.dir='';for(const s in S.shots)delete S.shots[s].file;keep()}$('err').textContent=x.net?'인터넷이 끊겨 다 올리지 못했습니다. 찍은 사진은 그대로 있으니 "올리기"를 다시 눌러 주세요.':'올리지 못했습니다. 찍은 사진은 그대로 있습니다. "올리기"를 다시 눌러 주세요.'}
  $('go').textContent='올리기'};
