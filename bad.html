@@ -35,7 +35,7 @@ dialog{border:0;border-radius:10px;padding:0;width:min(900px,calc(100vw - 24px))
 <main>
 <div class="two"><button id="n0" aria-pressed="true">사진 올리기</button><button id="n1" aria-pressed="false">올린 기록</button></div>
 <form id="f" novalidate>
-<div><label class="l" for="name">형명</label><input type="text" id="name" list="names" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="예: VCF280M"><datalist id="names"></datalist></div>
+<div><label class="l" for="name">형명</label><input type="text" id="name" list="names" autocomplete="off" autocapitalize="characters" maxlength="40" ><datalist id="names"></datalist></div>
 <fieldset><legend id="pl"></legend><p class="h" id="phh"></p><div id="ph"></div></fieldset>
 <div><label class="l" for="memo">어디가 불량인가요?</label><textarea id="memo" rows="3" maxlength="500" placeholder="예: 앞면 오른쪽 아래가 깨짐"></textarea></div>
 <p id="err" role="alert"></p><button id="go">올리기</button>
@@ -70,7 +70,9 @@ const draw=()=>{const L=SIDES[K],n=L.filter(s=>S.shots[s]).length;
  $('pl').textContent=`사진 ${L.length}장 (${n}장 찍음)`;
  $('phh').textContent=K==='전조'?'칸을 누르면 카메라가 켜집니다. 위, 아래를 찍고 옆으로 한 바퀴 돌면서 4면을 찍어 주세요.':'칸을 누르면 카메라가 켜집니다. 앞면과 뒷면을 찍어 주세요.';
  $('ph').innerHTML=L.map(s=>{const p=S.shots[s];return`<div><label class="cam${p?' on':''}" data-c="${s}">${p?`<img src="data:image/jpeg;base64,${p.small}" alt=""><b>${s}<small>다시 찍기</small></b>`:CAM+`<span>${s}</span>`}<input type="file" accept="image/*" capture="environment" data-s="${s}" aria-label="${face(s)} 사진 ${p?'다시 ':''}찍기"></label><label class="alb">사진첩에서<input type="file" accept="image/*" data-s="${s}" aria-label="${face(s)} 사진을 사진첩에서 고르기"></label></div>`}).join('')};
-const fill=()=>{$('name').value=S.name;$('memo').value=S.memo;$('name').placeholder='예: VCF280M';$('memo').placeholder=K==='전조'?'예: 앞면 오른쪽 아래가 깨짐':'예: 앞면 가운데에 긁힘';for(const b of[$('k0'),$('k1')])b.dataset.k===K?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw()};
+// 형명 목록: 확정 발주서에 나오는 이름. 전조는 높이까지, 카바는 카바 이름이다
+const NAMES={전조:[],카바:[]};try{const F=JSON.parse(parent.document.getElementById('data').textContent).forms,u=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));NAMES.전조=u(Object.values(F.CASE).map(c=>c[0]+' '+c[1]));NAMES.카바=u(Object.values(F.COVER))}catch{}
+const fill=()=>{$('name').value=S.name;$('memo').value=S.memo;$('name').placeholder=K==='전조'?'예: F280 484':'예: F280';$('names').innerHTML=NAMES[K].map(n=>`<option value="${esc(n)}">`).join('');$('memo').placeholder=K==='전조'?'예: 앞면 오른쪽 아래가 깨짐':'예: 앞면 가운데에 긁힘';for(const b of[$('k0'),$('k1')])b.dataset.k===K?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw()};
 const lockd=on=>{busy=on;document.querySelectorAll('#f :is(button,input,textarea),nav button').forEach(e=>e.disabled=on)};
 const clr=()=>{$('err').textContent='';document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'))};
 
@@ -110,6 +112,5 @@ let del='';$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return
 $('dn').onclick=()=>$('dd').close();
 $('dy').onclick=async()=>{const k=K,id=del,i=R.findIndex(r=>r[0]===id),r=R[i];$('dd').close();try{await ask({tool:'bad_del',kind:k,id})}catch{return toast('지우지 못했습니다. 인터넷을 확인하고 다시 해 주세요.')}R=R.filter(x=>x!==r);rows();toast('지웠습니다.',async()=>{await ask({tool:'bad_del',kind:k,id,undo:1});if(k===K){R.splice(i,0,r);rows()}})};
 
-if(A){fill();kept().then(o=>{if(o&&o.D&&KIND.every(k=>o.D[k])&&SIDES[o.K]&&!busy&&!tab&&KIND.every(k=>!D[k].name&&!D[k].memo&&!Object.keys(D[k].shots).length)){D=o.D;K=o.K;S=D[K];fill()}});
- ask({tool:'plan_get'}).then(r=>{$('names').innerHTML=r.codes.map(c=>`<option value="${esc(c[0])}">`).join('')}).catch(()=>{})}
+if(A){fill();kept().then(o=>{if(o&&o.D&&KIND.every(k=>o.D[k])&&SIDES[o.K]&&!busy&&!tab&&KIND.every(k=>!D[k].name&&!D[k].memo&&!Object.keys(D[k].shots).length)){D=o.D;K=o.K;S=D[K];fill()}});}
 }</script></body></html>
